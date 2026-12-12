@@ -194,6 +194,7 @@ R: reset<br>
 Mouse: look around<br>
 Pad: A/X push, B brake, Y on/off, left stick steer<br>
 Right stick: flick tricks (on foot: look)<br>
+Pad combos: hold RB and flick for varial kickflip, varial heelflip, 360 shove-it (from shove-it); hold LB for hardflip (kickflip), laser flip (heelflip), double kickflip (360 flip)<br>
 On foot: A sprint, X jump. LB + d-pad: down sets marker, up returns</div>
 <div id="pad">Controller: press any button</div>
 <div id="chain-box"><div id="chain-mult"></div><div id="chain-list"></div><div id="chain-bar-wrap"><div id="chain-bar"></div></div></div>
@@ -1168,6 +1169,12 @@ const COMBOS = {
   'KeyI+KeyL': {name:'360 shove-it', roll:0, yaw:2}
 };
 const CHORD_MS = 120;
+// controller: hold RB or LB while flicking the right stick
+const PAD_COMBOS = {
+  RB: {'Kickflip':COMBOS['KeyJ+KeyL'], 'Heelflip':COMBOS['KeyK+KeyL'], 'Pop shove-it':COMBOS['KeyI+KeyL']},
+  LB: {'Kickflip':COMBOS['KeyJ+KeyK'], 'Heelflip':COMBOS['KeyI+KeyK'], '360 flip':COMBOS['KeyI+KeyJ']}
+};
+function padCombo(t){ return t && ((pad.rb && PAD_COMBOS.RB[t.name]) || (pad.lb && PAD_COMBOS.LB[t.name])) || t; }
 let chord = null;
 function trickKey(code){
   const now = performance.now();
@@ -1403,7 +1410,7 @@ function flickit(x, y){
   } else if (load && m > .7 && y*load.side < -.4){
     const t = load.drag && x < -.25 ? TRICKS.KeyI : x < -.3 ? TRICKS.KeyJ
       : x > .3 ? TRICKS.KeyK : load.x > .45 ? TRICKS.KeyL : null;
-    doTrick(t, load.side > 0 ? false : true);
+    doTrick(padCombo(t), load.side > 0 ? false : true);
     load = null; armed = false;
   }
 }
@@ -1459,7 +1466,7 @@ function readPad(dt){
   pad.push = s.on && (held[0] || held[2]) && !(held[6] || held[7]);
   pad.brake = s.on && held[1];
   pad.sprint = !s.on && held[0];
-  pad.lb = held[4]; pad.lt = held[6]; pad.rt = held[7];
+  pad.lb = held[4]; pad.rb = held[5]; pad.lt = held[6]; pad.rt = held[7];
   if (s.on && (hit(0) || hit(2)) && (pad.lt || pad.rt)) doTrick(null); // trigger + A/X: plant
   if (hit(2)) footJump();
   if (held[4] && hit(13) && !s.air) marker = {x:s.x, y:s.y, z:s.z, h:s.h};
