@@ -139,12 +139,39 @@ body.customizing #hud,body.customizing #fps,body.customizing #gear,body.customiz
   #custom .cpanel{left:0;right:0;bottom:0;top:auto;width:auto;height:56vh;border-radius:18px 18px 0 0}
   #custom .chint{display:none}
 }
+#nettags{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#nettags .tag{position:absolute;left:0;top:0;padding:3px 9px;border-radius:9px;background:rgba(20,32,42,.62);color:#fff;font:700 12px/1.3 system-ui,sans-serif;white-space:nowrap;text-align:center;will-change:transform;transition:opacity .3s}
+#nettags .tag small{display:block;font-weight:700;color:#ffc2b3}
+#nettags .tag.away{opacity:.45}
+#chat{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(380px,72vw);z-index:7;font:14px/1.35 system-ui,sans-serif;pointer-events:none}
+#chat[hidden]{display:none}
+#chatlog div{color:#fff;background:rgba(20,32,42,.55);padding:4px 9px;border-radius:9px;margin-top:4px;width:fit-content;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;transition:opacity .8s}
+#chatlog div.old{opacity:0}
+#chat.open #chatlog div.old{opacity:1}
+#chatlog b{color:#ffb19f}
+#chatlog .note{font-style:italic;background:rgba(20,32,42,.4)}
+#chatin{display:none;pointer-events:auto;width:100%;box-sizing:border-box;margin-top:6px;border:0;border-radius:10px;padding:9px 12px;font:15px system-ui,sans-serif;background:rgba(242,239,230,.97);color:#14202a;outline:none;box-shadow:0 0 0 2px #e8573f}
+#chat.open #chatin{display:block}
+#chatbar{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:999px;background:rgba(20,32,42,.6);color:#fff;font:700 12px/1.3 system-ui,sans-serif}
+body.customizing #chat,body.customizing #nettags{display:none !important}
+body.touch #chat{bottom:auto;top:calc(100px + env(safe-area-inset-top,0px));width:min(320px,60vw)}
+#menu .online input[type=text]{font:600 14px system-ui,sans-serif;color:#14202a;background:#fff;border:0;border-radius:10px;padding:9px 11px;width:150px;box-shadow:inset 0 0 0 1.5px rgba(20,32,42,.2);outline:none}
+#menu .online input[type=text]:focus{box-shadow:inset 0 0 0 2px #e8573f}
+#menu .online .linkrow{padding:0 0 8px}
+#menu .online .linkrow input{width:100%;box-sizing:border-box;font:600 13px ui-monospace,monospace;color:#5a6670;background:rgba(20,32,42,.05)}
+#menu .online .plist{margin:2px 0 8px;border-top:1px solid rgba(20,32,42,.1);border-bottom:1px solid rgba(20,32,42,.1);padding:6px 0}
+#menu .online .pl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-weight:600}
+#menu .online .pl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#menu .online .pl .btn{padding:5px 10px;font-size:12px}
+@media (max-width:520px){ #menu .online input[type=text]{width:110px} }
 </style>
 </head>
 <body>
 <div id="fps">-- FPS</div>
 <div id="hud"><div id="state"></div><div id="score">Score: 0 | Best Chain: 0</div>
-<div id="help">Tab: settings (pad: Start)<br>
+<div id="help-hint" style="display:none">H: show controls<br></div><div id="help">H: hide these controls<br>
+Tab: settings (pad: Start)<br>
+Enter / T: chat in an online room (Tab → Online to play with friends)<br>
 C: customize your skater and board (pad: Back)<br>
 M: pause / play music<br>
 , and .: previous / next song (pad: LB + d-pad left / right)<br>
@@ -184,6 +211,8 @@ On foot: A sprint, X jump. LB + d-pad: down sets marker, up returns</div>
 <div class="cbody"></div>
 <div class="mfoot"><button class="btn ghost" data-crandom>Randomize</button><button class="btn ghost" data-creset>Reset</button></div>
 </div><div class="chint">Drag to turn your skater · C or Esc when you’re done</div></div>
+<div id="nettags"></div>
+<div id="chat" hidden><div id="chatlog" aria-live="polite"></div><input id="chatin" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Say something · Enter to send, Esc to close"><div id="chatbar"></div></div>
 <div id="touch">
 <div class="side" id="tl"><div class="btns"><button data-b="6">Grab L</button><button data-b="7">Grab R</button><button data-act="reset">Reset</button></div><div class="stick" data-axis="0"><i></i></div></div>
 <div class="side" id="tr"><div class="btns"><button data-b="3">Board</button><button data-act="jump">Jump</button><button data-b="1">Brake</button><button data-b="0">Push</button></div><div class="stick" data-axis="2"><i></i></div></div>
@@ -457,10 +486,10 @@ LM.hair.side = THREE.DoubleSide;
 const deckCanvas = document.createElement('canvas'); deckCanvas.width = 128; deckCanvas.height = 512;
 LM.deckArt.map = new THREE.CanvasTexture(deckCanvas);
 LM.deckArt.map.userData = Object.assign(LM.deckArt.map.userData || {}, {keep:true});
-function drawDeckArt(){
-  const g = deckCanvas.getContext('2d'), W = 128, H = 512, A = LOOK.deckA, B = LOOK.deckB;
+function drawDeckArt(look = LOOK, canvas = deckCanvas, tex = LM.deckArt.map){
+  const g = canvas.getContext('2d'), W = 128, H = 512, A = look.deckA, B = look.deckB;
   g.save(); g.clearRect(0, 0, W, H);
-  const d = LOOK.deck;
+  const d = look.deck;
   if (d === 'wood'){
     g.fillStyle = '#d2a777'; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 26; i++){ g.strokeStyle = 'rgba(120,80,40,' + (.08 + (i % 3)*.04) + ')'; g.lineWidth = 1 + (i % 2);
@@ -493,35 +522,36 @@ function drawDeckArt(){
     for (const y of [-120, -40, 40, 120]) g.fillRect(-200, y - 14, 400, 28);
   }
   g.restore();
-  LM.deckArt.map.needsUpdate = true;
+  tex.needsUpdate = true;
 }
 const LOOKPART = {limb:[]};   // the skater's meshes, by what turns them on or off (filled in when it is built)
-function applyLook(){
+// skaters online pass their own look, materials, parts and deck canvas
+function applyLook(look = LOOK, M = LM, P = LOOKPART, canvas = deckCanvas){
   const darker = (m, c, k) => { m.color.set(c); if (m.color.multiplyScalar) m.color.multiplyScalar(k); };
-  LM.skin.color.set(LOOK.skin); LM.hair.color.set(LOOK.hairColor);
-  LM.hat.color.set(LOOK.hatColor); darker(LM.hatDark, LOOK.hatColor, .8);
-  LM.top.color.set(LOOK.topColor); darker(LM.topDark, LOOK.topColor, .8);
-  LM.pants.color.set(LOOK.pantsColor); LM.shoe.color.set(LOOK.shoeColor); LM.sole.color.set(LOOK.soleColor);
-  LM.grip.color.set(LOOK.grip); LM.truck.color.set(LOOK.trucks); LM.wheel.color.set(LOOK.wheels);
-  drawDeckArt();
-  if (!LOOKPART.ready) return;
-  const show = (k, v) => (LOOKPART[k] || []).forEach(m => m.visible = v);
-  const hat = LOOK.hat !== 'none', hair = LOOK.hair === 'curly' && hat ? 'short' : LOOK.hair;   // curls flatten under a hat
+  M.skin.color.set(look.skin); M.hair.color.set(look.hairColor);
+  M.hat.color.set(look.hatColor); darker(M.hatDark, look.hatColor, .8);
+  M.top.color.set(look.topColor); darker(M.topDark, look.topColor, .8);
+  M.pants.color.set(look.pantsColor); M.shoe.color.set(look.shoeColor); M.sole.color.set(look.soleColor);
+  M.grip.color.set(look.grip); M.truck.color.set(look.trucks); M.wheel.color.set(look.wheels);
+  drawDeckArt(look, canvas, M.deckArt.map);
+  if (!P.ready) return;
+  const show = (k, v) => (P[k] || []).forEach(m => m.visible = v);
+  const hat = look.hat !== 'none', hair = look.hair === 'curly' && hat ? 'short' : look.hair;   // curls flatten under a hat
   show('hair_top', (hair === 'short' || hair === 'long') && !hat);
   show('hair_back', hair === 'short' || hair === 'long');
   show('hair_long', hair === 'long');
   show('hair_buzz', hair === 'buzz' && !hat);
   show('hair_curly', hair === 'curly');
-  show('hat_cap', LOOK.hat === 'cap' || LOOK.hat === 'backcap');
-  if (LOOKPART.capGroup) LOOKPART.capGroup.rotation.y = LOOK.hat === 'backcap' ? Math.PI : 0;
-  show('hat_beanie', LOOK.hat === 'beanie');
-  show('sleeve_tee', LOOK.top === 'tee'); show('sleeve_long', LOOK.top === 'hoodie'); show('hoodie', LOOK.top === 'hoodie');
-  (LOOKPART.shoulder || []).forEach(m => m.material = LOOK.top === 'tank' ? LM.skin : LM.top);
-  (LOOKPART.elbow || []).forEach(m => m.material = LOOK.top === 'hoodie' ? LM.top : LM.skin);
-  show('pants_long', LOOK.pants === 'long'); show('pants_shorts', LOOK.pants === 'shorts'); show('sock', LOOK.pants === 'shorts');
-  const k = {slim:.9, regular:1, broad:1.12}[LOOK.build] || 1;
-  for (const m of LOOKPART.limb){ m.scale.x = m.userData.sx*k; m.scale.z = m.userData.sz*k; }
-  for (const m of LOOKPART.trunk || []){ m.scale.x = m.userData.sx*k; m.scale.z = m.userData.sz*k; }
+  show('hat_cap', look.hat === 'cap' || look.hat === 'backcap');
+  if (P.capGroup) P.capGroup.rotation.y = look.hat === 'backcap' ? Math.PI : 0;
+  show('hat_beanie', look.hat === 'beanie');
+  show('sleeve_tee', look.top === 'tee'); show('sleeve_long', look.top === 'hoodie'); show('hoodie', look.top === 'hoodie');
+  (P.shoulder || []).forEach(m => m.material = look.top === 'tank' ? M.skin : M.top);
+  (P.elbow || []).forEach(m => m.material = look.top === 'hoodie' ? M.top : M.skin);
+  show('pants_long', look.pants === 'long'); show('pants_shorts', look.pants === 'shorts'); show('sock', look.pants === 'shorts');
+  const k = {slim:.9, regular:1, broad:1.12}[look.build] || 1;
+  for (const m of P.limb){ m.scale.x = m.userData.sx*k; m.scale.z = m.userData.sz*k; }
+  for (const m of P.trunk || []){ m.scale.x = m.userData.sx*k; m.scale.z = m.userData.sz*k; }
 }
 
 // Board (nose points +Z)
@@ -1032,6 +1062,8 @@ function bankCombo(){
   totalScore += earned;
   if (earned > bestChain) bestChain = earned;
   say(mult + 'x Chain! +' + earned.toLocaleString() + ' pts');
+  const names = combo.tricks.length > 3 ? ['…', ...combo.tricks.slice(-3)] : combo.tricks;
+  netTrick(names.join(' + ') + ' · ' + earned.toLocaleString());   // shown over your head for the room
   resetCombo();
 }
 function failCombo(reason){
@@ -1161,10 +1193,10 @@ const SEGS = [['hip','neck',.4,.24,0x2f5d50],['neck','eL',.13,.14,0xd9a47c],['eL
 const unitTube = new THREE.CylinderGeometry(.5,.5,1,12), unitBall = new THREE.SphereGeometry(.5,18,14);
 const ragParts = SEGS.map(([a, b]) => { const m = new THREE.Mesh(a === b ? unitBall : unitTube, LM.skin); m.visible = false; scene.add(m); return m; });
 const ragHair = new THREE.Mesh(new THREE.SphereGeometry(.53,18,8,0,Math.PI*2,0,Math.PI*.5), LM.hair); ragParts[9].add(ragHair);
-function ragLook(){ // the ragdoll wears what the skater wears
-  const sleeve = LOOK.top === 'tank' ? LM.skin : LM.top, fore = LOOK.top === 'hoodie' ? LM.top : LM.skin, shin = LOOK.pants === 'long' ? LM.pants : LM.skin;
-  [LM.top, sleeve, fore, sleeve, fore, LM.pants, shin, LM.pants, shin, LM.skin].forEach((m, i) => ragParts[i].material = m);
-  ragHair.material = LOOK.hat !== 'none' ? LM.hat : LM.hair; ragHair.visible = LOOK.hat !== 'none' || LOOK.hair !== 'none';
+function ragLook(look = LOOK, M = LM, parts = ragParts, hair = ragHair){ // the ragdoll wears what the skater wears
+  const sleeve = look.top === 'tank' ? M.skin : M.top, fore = look.top === 'hoodie' ? M.top : M.skin, shin = look.pants === 'long' ? M.pants : M.skin;
+  [M.top, sleeve, fore, sleeve, fore, M.pants, shin, M.pants, shin, M.skin].forEach((m, i) => parts[i].material = m);
+  hair.material = look.hat !== 'none' ? M.hat : M.hair; hair.visible = look.hat !== 'none' || look.hair !== 'none';
 }
 let ragP = null, boardV = null, boardSpin = 0;
 function hideRag(){ ragParts.forEach(m => m.visible = false); rider.visible = true; ragP = null; }
@@ -1783,7 +1815,7 @@ const CREDITS = {by:'', thanks:[]};
 
 const SETTINGS_KEY = 'gridskate.settings.v1';
 const SETTINGS_DEFAULT = {texture:'medium', scale:1, shadow:'high', fps:0, view:'normal', fov:65, showFps:true,
-  sens:1, invertY:false, camDist:4, master:.8, music:.7, sfx:.7, shuffle:true, nowPlaying:true, showHelp:true};
+  sens:1, invertY:false, camDist:4, master:.8, music:.7, sfx:.7, shuffle:true, nowPlaying:true, showHelp:true, collide:true};
 const SET = Object.assign({}, SETTINGS_DEFAULT);
 try {
   const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
@@ -1807,6 +1839,8 @@ const OPTS = {
     {k:'fov', label:'Field of view', range:[50, 100, 1], fmt:v => Math.round(v) + '°'},
     {k:'showFps', label:'Show FPS counter', toggle:true},
   ],
+  Online: [{online:true},
+    {k:'collide', label:'Bump into other skaters', toggle:true, note:'Only with skaters who have it on too. Ride into someone fast and you bail.'}],
   Camera: [
     {k:'sens', mouse:true, label:'Mouse sensitivity', range:[.2, 3, .05], fmt:v => v.toFixed(2) + '×'},
     {k:'invertY', mouse:true, label:'Invert mouse Y', toggle:true},
@@ -1823,7 +1857,7 @@ const OPTS = {
     {k:'shuffle', label:'Shuffle', toggle:true},
     {k:'nowPlaying', label:'Show song titles in game', toggle:true, note:'When a song starts, its name shows for a few seconds.'},
   ],
-  Controls: [{html:() => controlsHtml()}, {k:'showHelp', label:'Show controls on screen', toggle:true}],
+  Controls: [{k:'showHelp', label:'Show controls on screen', toggle:true, note:'Or press H while playing.'}, {html:() => controlsHtml()}],
   Credits: [{html:() => creditsHtml()}],
 };
 // drop saved values that are no longer an option
@@ -1878,7 +1912,8 @@ function applySetting(k){
     case 'scale': applyScale(); break;
     case 'view': case 'fov': applyView(); break;
     case 'showFps': fpsEl.style.display = SET.showFps ? '' : 'none'; break;
-    case 'showHelp': if (helpEl) helpEl.style.display = SET.showHelp ? '' : 'none'; break;
+    case 'showHelp': { if (helpEl) helpEl.style.display = SET.showHelp ? '' : 'none';
+      const hint = document.getElementById('help-hint'); if (hint) hint.style.display = SET.showHelp ? 'none' : ''; break; }
     case 'master': case 'music': case 'sfx': applyVolumes(); break;
     case 'shuffle': if (music.started) makeOrder(music.idx); break;
     case 'fps': nextFrameDue = 0; break;
@@ -2218,6 +2253,7 @@ function renderMenu(){
   for (const o of OPTS[menuTab]){
     if (o.mouse && document.body.classList.contains('touch')) continue;   // no mouse on a phone
     if (o.player){ bodyEl.appendChild(buildPlayer()); refreshPlayer(); continue; }
+    if (o.online){ bodyEl.appendChild(buildOnline()); continue; }
     if (o.html){ const d = document.createElement('div'); d.innerHTML = o.html(); bodyEl.appendChild(d); continue; }
     const row = document.createElement('div'); row.className = 'row'; row.tabIndex = 0; row.opt = o;
     row.innerHTML = '<div class="lab"><b>' + o.label + '</b>' + (o.note ? '<small>' + o.note + '</small>' : '') + '</div><div class="ctl"></div>';
@@ -2294,6 +2330,7 @@ function menuAdjust(dir){
 function menuActivate(){
   const el = document.activeElement;
   if (!el || !el.opt) return;
+  if (el.opt.activate){ el.opt.activate(); return; }
   if (el.opt.transport){ audioStart(); togglePause(); return; }
   if (el.opt.track !== undefined){ music.started = true; audioStart(); makeOrder(el.opt.track); playIndex(el.opt.track); return; }
   if (el.opt.toggle){ setOpt(el.opt.k, !SET[el.opt.k]); refreshRow(el); }
@@ -2313,16 +2350,24 @@ document.getElementById('gear').addEventListener('click', e => { e.stopPropagati
 addEventListener('keydown', e => {
   if (e.code !== 'KeyM') audioStart();   // M starts the music itself, so the first press does not also pause it
   if (customOpen){ customKey(e); return; }
+  if (netChatKey(e)) return;   // typing in the chat box
   if (e.code === 'Tab'){ e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) menuOpen ? closeMenu(true) : openMenu(); return; }
   if (!menuOpen){
     if (!e.repeat && e.code === 'KeyM') togglePause();
     else if (!e.repeat && e.code === 'Comma') prevSong();
     else if (!e.repeat && e.code === 'Period'){ audioStart(); nextSong(1); }
     else if (!e.repeat && e.code === 'KeyC') openCustom();
+    else if (!e.repeat && (e.code === 'Enter' || e.code === 'KeyT') && NET.room){ e.preventDefault(); e.stopImmediatePropagation(); netChatOpen(); }
+    else if (!e.repeat && e.code === 'KeyH'){ setOpt('showHelp', !SET.showHelp); say(SET.showHelp ? 'Controls shown (H to hide)' : 'Controls hidden (H to show)'); }
     return;
   }
   e.stopImmediatePropagation();
   const k = e.code;
+  if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'text'){   // typing a name, room code or message
+    if (k === 'Escape' || k === 'ArrowUp' || k === 'ArrowDown'){ e.preventDefault(); const r = e.target.closest('.row'); e.target.blur(); (r || tabsEl).focus(); }
+    else if (k === 'Enter' || k === 'NumpadEnter'){ e.preventDefault(); if (e.target.onenter) e.target.onenter(); }
+    return;
+  }
   if (k === 'Escape'){ closeMenu(false); return; }
   if (k === 'ArrowUp' || k === 'KeyW'){ e.preventDefault(); menuNav(-1); }
   else if (k === 'ArrowDown' || k === 'KeyS'){ e.preventDefault(); menuNav(1); }
@@ -2541,6 +2586,7 @@ function konamiStep(code){
   if (konamiAt === KONAMI.length){ konamiAt = 0; toggleSpeedGlitch(); }
 }
 function toggleSpeedGlitch(){
+  if (!speedGlitch && NET.room) return;   // not in online rooms
   speedGlitch = !speedGlitch;
   MAX_SPEED = speedGlitch ? 34 : 9;          // pushing builds speed fast...
   PUSH_POWER = speedGlitch ? 18 : 5.5;
@@ -2560,14 +2606,483 @@ function konamiPad(){
   konamiPrev = held;
 }
 
+// ---- Online: skate in a room with up to 10 people, joined by link (Tab → Online) ----
+// Each game sends where its skater's joints are about 15 times a second. Other skaters are drawn from
+// those frames a tenth of a second behind, blending between them, so they move smoothly.
+const NET_PROTO = 1, NET_MAX = 10, NET_SEND_MS = 1000/15, NET_DELAY = 110, NET_FLOATS = 46;
+const NET_NAME_KEY = 'gridskate.name';
+const NET_LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const NET_URL = (() => {
+  try { const q = new URLSearchParams(location.search).get('server'); if (q && NET_LOCAL && /^wss?:\/\//.test(q)) return q; } catch (e) {}
+  if (/^https?:$/.test(location.protocol)) return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/ws';
+  return 'wss://gridskate.vercel.app/api/ws';   // opened from a file: use the live site's room server
+})();
+const NET_SITE = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*\.html$/, '') : 'https://gridskate.vercel.app/';
+const netCode = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+const netClean = (v, max) => String(v || '').normalize('NFC').replace(/\s+/g, ' ')
+  .replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁯﻿]/g, '').replace(/ +/g, ' ').trim().slice(0, max).trim();
+const NET = {ws:null, room:'', state:'off', id:(crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1, ghosts:new Map(),
+  wait:500, timer:0, sendAt:0, keepAt:0, pollAt:0, lookSent:'', nameSent:'', colSent:null, muted:new Set(), joined:false,
+  name:'', out:new Float32Array(NET_FLOATS), last:new Float32Array(NET_FLOATS), chatOpen:false};
+try { NET.name = netClean(localStorage.getItem(NET_NAME_KEY), 16); } catch (e) {}
+if (!NET.name) NET.name = 'Skater ' + (1000 + Math.floor(Math.random()*9000));
+function netSetName(v){
+  NET.name = netClean(v, 16) || NET.name;
+  try { localStorage.setItem(NET_NAME_KEY, NET.name); } catch (e) {}
+}
+function netRoomInUrl(code){
+  try {
+    const u = new URL(location.href);
+    if (code) u.searchParams.set('room', code); else u.searchParams.delete('room');
+    history.replaceState(null, '', u.href);
+  } catch (e) {}
+}
+const netLink = () => NET_SITE + '?room=' + NET.room;
+function netNewCode(){
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(6));
+  return [...r].map(b => abc[b % abc.length]).join('');
+}
+
+// ---- connection ----
+function netSend(m){ if (NET.ws && NET.ws.readyState === 1) NET.ws.send(typeof m === 'string' || m instanceof Float32Array ? m : JSON.stringify(m)); }
+function netJoin(code){
+  const fromLink = String(code || '').match(/[?&]room=([a-z0-9]+)/i);   // a whole invite link pasted in
+  code = netCode(fromLink ? fromLink[1] : code);
+  if (code.length < 3){ netNote('Room codes are 3 to 12 letters or numbers.'); netUi(); return false; }
+  if (NET.room === code && NET.ws) return true;
+  netLeave(true);
+  Object.assign(NET, {room:code, state:'joining', wait:500, joined:false});
+  if (speedGlitch) toggleSpeedGlitch();   // everyone in a room skates at the same speed
+  netRoomInUrl(code);
+  netConnect(); netUi();
+  return true;
+}
+function netConnect(){
+  clearTimeout(NET.timer);
+  let ws;
+  try { ws = new WebSocket(NET_URL); } catch (e){ netRetry(); return; }
+  ws.binaryType = 'arraybuffer'; NET.ws = ws;
+  ws.onopen = () => {
+    if (NET.ws !== ws) return;
+    ws.send(JSON.stringify({t:'hello', v:NET_PROTO, room:NET.room, id:NET.id, name:NET.name, look:LOOK, col:SET.collide}));
+    NET.lookSent = JSON.stringify(LOOK); NET.nameSent = NET.name; NET.colSent = SET.collide;
+  };
+  ws.onmessage = e => { if (NET.ws === ws) netMessage(e.data); };
+  ws.onclose = () => {
+    if (NET.ws !== ws) return;
+    NET.ws = null;
+    if (!NET.room) return;
+    NET.state = 'reconnecting'; netUi(); netRetry();
+  };
+}
+function netRetry(){
+  clearTimeout(NET.timer);
+  NET.timer = setTimeout(() => { if (NET.room && !NET.ws) netConnect(); }, NET.wait);
+  NET.wait = Math.min(NET.wait*2, 8000);
+}
+function netLeave(quiet){
+  const was = NET.room;
+  NET.room = ''; NET.state = 'off'; clearTimeout(NET.timer);
+  if (NET.ws){ const ws = NET.ws; NET.ws = null; try { ws.close(1000); } catch (e) {} }
+  for (const g of [...NET.ghosts.values()]) netDrop(g);
+  netRoomInUrl(''); netChatClose();
+  if (was && !quiet) netNote('You left the room.');
+  netUi();
+}
+function netStop(state, text){ NET.state = state; NET.room = ''; netRoomInUrl(''); for (const g of [...NET.ghosts.values()]) netDrop(g); netNote(text); netUi(); }
+function netMessage(data){
+  if (data instanceof ArrayBuffer){ netFrameIn(data); return; }
+  let m; try { m = JSON.parse(data); } catch (e){ return; }
+  const now = performance.now();
+  switch (m.t){
+    case 'welcome': {
+      NET.state = 'in'; NET.wait = 500;
+      const here = new Set();
+      for (const p of m.players || []){ netGhost(p, false); here.add(p.id); }
+      for (const g of NET.ghosts.values()) if (!here.has(g.id) && !g.leaving) g.leaving = now + 5000;
+      if (!NET.joined){
+        NET.joined = true;
+        const n = (m.players || []).length;
+        netNote('You joined room ' + NET.room + ' as ' + NET.name + '. ' + (n ? n + (n === 1 ? ' other skater here.' : ' other skaters here.') : 'Send the invite link from Tab → Online.') + ' Enter or T to chat.');
+      }
+      break;
+    }
+    case 'join': netGhost(m.p, true); break;
+    case 'leave': { const g = NET.ghosts.get(m.id); if (g && (!m.c || m.c === g.conn) && !g.leaving) g.leaving = now + 5000; break; }
+    case 'look': { const g = NET.ghosts.get(m.id); if (g){ g.look = netLook(m.look); netDress(g); } break; }
+    case 'name': { const g = NET.ghosts.get(m.id); if (g){ const was = g.name; g.name = netClean(m.name, 16) || 'Skater'; g.nameEl.textContent = g.name; if (was !== g.name) netNote(was + ' is now ' + g.name + '.'); } break; }
+    case 'col': { const g = NET.ghosts.get(m.id); if (g) g.col = !!m.on; break; }
+    case 'chat': if (!NET.muted.has(m.id)) netLine(netClean(m.name, 16), netClean(m.text, 200)); break;
+    case 'trick': { const g = NET.ghosts.get(m.id); if (g){ g.trickEl.textContent = netClean(m.text, 80); g.trickUntil = now + 2600; } break; }
+    case 'slow': netNote('Slow down a little: one message a second.'); break;
+    case 'full': netStop('full', 'That room is full (' + (m.max || NET_MAX) + ' skaters). Try another room.'); break;
+    case 'old': netStop('old', 'Grid Skate was updated. Refresh the page to play online.'); break;
+    case 'bad': netStop('off', 'That room code doesn’t work.'); break;
+  }
+  netUi();
+}
+
+// ---- other skaters ----
+function netLook(v){ // only known keys, valid colours and plain words; anything else keeps the default
+  const out = Object.assign({}, LOOK_DEFAULT);
+  if (v && typeof v === 'object') for (const k in LOOK_DEFAULT){
+    const x = v[k];
+    if (typeof x === 'string' && (LOOK_DEFAULT[k][0] === '#' ? /^#[0-9a-f]{6}$/i.test(x) : /^[a-z]{1,12}$/.test(x))) out[k] = x;
+  }
+  return out;
+}
+function netGhost(p, announce){
+  if (!p || !p.id || p.id === NET.id) return;
+  let g = NET.ghosts.get(p.id);
+  const name = netClean(p.name, 16) || 'Skater';
+  if (g){
+    const back = g.leaving; g.leaving = 0;
+    g.conn = p.c || g.conn; g.col = p.col !== false;
+    if (g.name !== name){ g.name = name; g.nameEl.textContent = name; }
+    const look = netLook(p.look); if (JSON.stringify(look) !== JSON.stringify(g.look)){ g.look = look; netDress(g); }
+    if (!back && announce) netNote(name + ' joined.');
+    return;
+  }
+  g = netBuild(p.id);
+  Object.assign(g, {conn:p.c || '', name, col:p.col !== false, look:netLook(p.look)});
+  g.nameEl.textContent = name;
+  netDress(g);
+  NET.ghosts.set(p.id, g);
+  if (announce) netNote(name + ' joined.');
+}
+// a copy of your own skater and board with its own materials, so it can wear its own look
+function netBuild(id){
+  const M = {};
+  for (const k in LM) M[k] = LM[k].clone();
+  const canvas = document.createElement('canvas'); canvas.width = 128; canvas.height = 512;
+  M.deckArt.map = new THREE.CanvasTexture(canvas);
+  const mats = new Map(Object.keys(LM).map(k => [LM[k], M[k]])), map = new Map();
+  const r = rider.clone(true), b = board.clone(true);
+  for (const [o, c] of [[rider, r], [board, b]]){
+    const A = [], B = []; o.traverse(x => A.push(x)); c.traverse(x => B.push(x));
+    A.forEach((x, i) => map.set(x, B[i]));
+  }
+  for (const c of [r, b]) c.traverse(o => {
+    if (!o.material) return;
+    o.material = Array.isArray(o.material) ? o.material.map(m => mats.get(m) || m) : (mats.get(o.material) || o.material);
+  });
+  const P = {ready:true};
+  for (const k in LOOKPART){
+    const v = LOOKPART[k];
+    if (Array.isArray(v)) P[k] = v.map(m => map.get(m)).filter(Boolean); else if (v && v.isObject3D) P[k] = map.get(v);
+  }
+  if (!P.capGroup && LOOKPART.capGroup) P.capGroup = map.get(LOOKPART.capGroup);
+  const limb = l => { const c = map.get(l); c.knee = map.get(l.knee); c.end = map.get(l.end); return c; };
+  const rag = SEGS.map(([a, b2]) => { const m = new THREE.Mesh(a === b2 ? unitBall : unitTube, M.skin); m.visible = false; scene.add(m); return m; });
+  const ragHat = new THREE.Mesh(ragHair.geometry, M.hair); rag[9].add(ragHat);
+  r.visible = b.visible = false;
+  scene.add(r, b);
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.style.display = 'none';
+  const nameEl = document.createElement('b'), trickEl = document.createElement('small');
+  tag.append(nameEl, trickEl); document.getElementById('nettags').appendChild(tag);
+  return {id, M, P, canvas, rider:r, board:b, deck:map.get(deck), wheels:wheels.map(w => map.get(w)), body:map.get(body), hips:map.get(hips),
+    legL:limb(legL), legR:limb(legR), armL:limb(armL), armR:limb(armR), rag, ragHat, J:JOINTS.map(() => new THREE.Vector3()),
+    buf:[], off:undefined, lastSend:-1, seenAt:0, cur:null, vel:new THREE.Vector3(), tag, nameEl, trickEl, trickUntil:0,
+    leaving:0, touching:false, shown:'', look:{}};
+}
+function netDress(g){
+  applyLook(g.look, g.M, g.P, g.canvas);
+  ragLook(g.look, g.M, g.rag, g.ragHat);
+}
+function netDrop(g){
+  NET.ghosts.delete(g.id);
+  scene.remove(g.rider, g.board); g.rag.forEach(m => scene.remove(m));
+  for (const k in g.M){ const m = g.M[k]; if (m.dispose) m.dispose(); }
+  if (g.M.deckArt.map && g.M.deckArt.map.dispose) g.M.deckArt.map.dispose();
+  g.tag.remove();
+}
+function netFrameIn(buf){
+  if (buf.byteLength !== NET_FLOATS*4) return;
+  const id = new DataView(buf).getUint32(0, true), g = NET.ghosts.get(id);
+  if (!g) return;
+  const f = new Float32Array(buf);
+  for (let i = 1; i < NET_FLOATS; i++) if (!isFinite(f[i])) return;
+  const now = performance.now(), sent = f[2];
+  // their clock to ours: the quickest a frame has arrived lately, creeping up slowly in case the route got slower
+  if (g.lastSend >= 0 && sent < g.lastSend - 5e5){ g.off = undefined; g.buf.length = 0; }   // their clock wrapped round
+  g.lastSend = sent;
+  const off = now - sent;
+  g.off = g.off === undefined ? off : Math.min(off, g.off + 2);
+  const t = sent + g.off, last = g.buf[g.buf.length - 1];
+  if (last && t <= last.t) return;
+  if (last && (last.f[1] & 1) === (f[1] & 1) && !(f[1] & 1) && t - last.t > 20){
+    const dt = (t - last.t)/1000;
+    g.vel.set((f[13] - last.f[13])/dt, 0, (f[15] - last.f[15])/dt);
+  } else if (f[1] & 1) g.vel.set(0, 0, 0);
+  g.buf.push({t, f}); g.seenAt = now;
+  if (g.buf.length > 40) g.buf.splice(0, g.buf.length - 40);
+}
+const netQa = new THREE.Quaternion(), netQb = new THREE.Quaternion(), netV = new THREE.Vector3(), netSeg = new THREE.Vector3();
+function netPose(g, rt, dt){
+  const buf = g.buf;
+  if (!buf.length) return false;
+  while (buf.length > 2 && buf[1].t <= rt) buf.shift();
+  let a = buf[0], b = buf[1] || a, k = 0;
+  if (rt <= a.t) b = a; else if (b !== a && rt < b.t) k = (rt - a.t)/(b.t - a.t); else { a = b; }
+  // a jump (a reset, or a bail starting) is not blended
+  if ((a.f[1] & 1) !== (b.f[1] & 1) || Math.abs(a.f[3] - b.f[3]) + Math.abs(a.f[5] - b.f[5]) > 6){ a = b; k = 0; }
+  const A = a.f, B = b.f, L = i => A[i] + (B[i] - A[i])*k;
+  const quat = (o, i) => o.quaternion.copy(netQa.fromArray(A, i)).slerp(netQb.fromArray(B, i), k);
+  g.cur = B;
+  g.board.position.set(L(3), L(4), L(5)); quat(g.board, 6);
+  g.deck.rotation.set(0, L(10), L(11));
+  const spin = Math.max(-25, Math.min(25, L(12)/.037))*dt;
+  for (const w of g.wheels) w.rotation.x += spin;
+  const rag = (B[1] & 1) !== 0;
+  g.rider.visible = !rag;
+  for (const m of g.rag) m.visible = rag;
+  if (rag){
+    g.J.forEach((j, n) => j.set(L(13 + n*3), L(14 + n*3), L(15 + n*3)));
+    g.rag.forEach((m, n) => {
+      const [p, q, w, d] = SEGS[n], P = g.J[IX[p]], Q = g.J[IX[q]];
+      if (p === q){ m.position.copy(P); m.scale.set(w, w, w); m.quaternion.identity(); return; }
+      netSeg.copy(Q).sub(P); const len = netSeg.length();
+      m.position.copy(P).addScaledVector(netSeg, .5); m.scale.set(w, len, d);
+      m.quaternion.setFromUnitVectors(up3, netSeg.divideScalar(len || 1));
+    });
+    return true;
+  }
+  g.rider.position.set(L(13), L(14), L(15)); quat(g.rider, 16);
+  g.body.rotation.x = L(20); g.body.rotation.z = L(21); g.hips.position.y = L(22);
+  let i = 23;
+  for (const l of [g.legL, g.legR]){ l.rotation.x = L(i); l.rotation.z = L(i + 1); l.knee.rotation.x = L(i + 2); l.end.rotation.x = -(l.rotation.x + l.knee.rotation.x); i += 3; }
+  for (const arm of [g.armL, g.armR]){ quat(arm, i); arm.knee.rotation.x = L(i + 4); i += 5; }
+  return true;
+}
+function netCapture(f){
+  f[1] = (s.rag && ragP ? 1 : 0) | (SET.collide ? 2 : 0) | (s.on ? 4 : 0);
+  f[2] = performance.now() % 1e6;
+  board.position.toArray(f, 3); board.quaternion.toArray(f, 6);
+  f[10] = deck.rotation.y; f[11] = deck.rotation.z; f[12] = s.on ? s.speed*Math.cos(s.stance) : 0;
+  if (s.rag && ragP){ for (let n = 0; n < JOINTS.length; n++) ragP[n].p.toArray(f, 13 + n*3); return; }
+  rider.position.toArray(f, 13); rider.quaternion.toArray(f, 16);
+  f[20] = body.rotation.x; f[21] = body.rotation.z; f[22] = hips.position.y;
+  let i = 23;
+  for (const l of [legL, legR]){ f[i++] = l.rotation.x; f[i++] = l.rotation.z; f[i++] = l.knee.rotation.x; }
+  for (const arm of [armL, armR]){ arm.quaternion.toArray(f, i); i += 4; f[i++] = arm.knee.rotation.x; }
+  for (; i < NET_FLOATS; i++) f[i] = 0;
+}
+// every frame: send your skater, move everyone else
+function netFrame(_, dt){
+  if (!NET.room && !NET.ghosts.size) return;
+  const now = performance.now();   // the same clock the frames are stamped with
+  if (NET.state === 'in' && NET.ws && NET.ws.readyState === 1 && s && !customOpen && now - NET.sendAt >= NET_SEND_MS - 2){
+    NET.sendAt = now;
+    const f = NET.out; netCapture(f);
+    let same = true, finite = true;
+    for (let i = 1; i < NET_FLOATS; i++){ if (!isFinite(f[i])) finite = false; if (i !== 2 && f[i] !== NET.last[i]) same = false; }
+    if (finite && (!same || now - NET.keepAt > 1000)){ NET.ws.send(f); NET.last.set(f); NET.keepAt = now; }
+  }
+  if (now - NET.pollAt > 500){   // look, name or bump setting changed: tell the room
+    NET.pollAt = now;
+    const look = JSON.stringify(LOOK);
+    if (NET.state === 'in'){
+      if (look !== NET.lookSent){ NET.lookSent = look; netSend({t:'look', look:LOOK}); }
+      if (NET.name !== NET.nameSent){ NET.nameSent = NET.name; netSend({t:'name', name:NET.name}); }
+      if (SET.collide !== NET.colSent){ NET.colSent = SET.collide; netSend({t:'col', on:SET.collide}); }
+    }
+  }
+  const rt = now - NET_DELAY;
+  for (const g of [...NET.ghosts.values()]){
+    if (g.leaving && now > g.leaving){ netDrop(g); netNote(g.name + ' left.'); netUi(); continue; }
+    const posed = netPose(g, rt, dt || 0);
+    const far = s && g.cur && Math.hypot(g.cur[13] - s.x, g.cur[15] - s.z) > 160;
+    const show = posed && !customOpen && !far;
+    if (!show){ g.rider.visible = g.board.visible = false; g.rag.forEach(m => m.visible = false); }
+    else g.board.visible = true;
+    g.hidden = !show;
+  }
+}
+// name tags follow the heads on screen (called after drawing, so the camera is where it was drawn from)
+function netTags(){
+  const W = innerWidth, H = innerHeight, now = performance.now();
+  for (const g of NET.ghosts.values()){
+    let vis = !g.hidden && g.cur;
+    if (vis){
+      const f = g.cur;
+      if (f[1] & 1) netV.set(f[13], f[14] + .45, f[15]); else netV.set(f[13], f[14] + 1.95, f[15]);
+      const dist = camera.position.distanceTo(netV);
+      netV.project(camera);
+      vis = dist < 70 && netV.z > -1 && netV.z < 1 && Math.abs(netV.x) < 1.1 && Math.abs(netV.y) < 1.1;
+      if (vis){
+        const x = Math.round((netV.x*.5 + .5)*W), y = Math.round((-netV.y*.5 + .5)*H);
+        const key = x + ',' + y + ',' + (now < g.trickUntil) + ',' + (now - g.seenAt > 3000);
+        if (key !== g.shown){
+          g.shown = key;
+          g.tag.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-100%)';
+          g.trickEl.style.display = now < g.trickUntil ? '' : 'none';
+          g.tag.classList.toggle('away', now - g.seenAt > 3000);
+        }
+      }
+    }
+    g.tag.style.display = vis ? '' : 'none';
+    if (!vis) g.shown = '';
+  }
+}
+// bumping into other skaters, when you both have it on. Ride into someone fast and you bail.
+function netCollide(dt){
+  if (!NET.room || !SET.collide || !s || s.rag) return;
+  const vx = Math.sin(s.h)*s.speed, vz = Math.cos(s.h)*s.speed, mine = Math.abs(s.speed);
+  for (const g of NET.ghosts.values()){
+    const f = g.cur;
+    if (!f || g.hidden || g.leaving || !g.col || (f[1] & 1) || !(f[1] & 2) || Math.abs(s.y - (f[14] - .1)) > 1){ g.touching = false; continue; }
+    const dx = s.x - f[13], dz = s.z - f[15], d = Math.hypot(dx, dz), R = .6;
+    if (d >= R){ g.touching = false; continue; }
+    const nx = d > 1e-3 ? dx/d : Math.cos(s.h), nz = d > 1e-3 ? dz/d : -Math.sin(s.h);
+    const closing = -((vx - g.vel.x)*nx + (vz - g.vel.z)*nz);
+    if (!g.touching && s.on && !s.air && mine > 5.5 && closing > 5.5 && mine >= g.vel.length() - .5){ startRagdoll(.55); return; }
+    const push = (R - d)*.5, x = s.x + nx*push, z = s.z + nz*push;
+    if (!hitsWall(x, z, s.y, nx, nz) && !blocked(x, z)){ s.x = x; s.z = z; }
+    if (!g.touching && s.on && closing > 0) s.speed *= .8;
+    g.touching = true;
+  }
+}
+function netTrick(text){ if (NET.state === 'in') netSend({t:'trick', text:netClean(text, 80)}); }
+
+// ---- chat ----
+const chatEl = document.getElementById('chat'), chatLog = document.getElementById('chatlog'), chatIn = document.getElementById('chatin'), chatBar = document.getElementById('chatbar');
+function netLine(name, text, note){
+  if (!text) return;
+  const d = document.createElement('div');
+  if (note) d.className = 'note';
+  if (name){ const b = document.createElement('b'); b.textContent = name + ': '; d.appendChild(b); }
+  d.appendChild(document.createTextNode(text));
+  chatLog.appendChild(d);
+  while (chatLog.children.length > 8) chatLog.firstChild.remove();
+  setTimeout(() => d.classList.add('old'), 12000);
+  chatEl.hidden = false;
+}
+function netNote(text){ netLine('', text, true); }
+function netChatOpen(){
+  if (!NET.room || NET.chatOpen) return;
+  NET.chatOpen = true; chatEl.hidden = false; chatEl.classList.add('open');
+  for (const k in keys) keys[k] = false;
+  chatIn.value = ''; chatIn.focus();
+}
+function netChatClose(){
+  if (!NET.chatOpen) return;
+  NET.chatOpen = false; chatEl.classList.remove('open'); chatIn.blur();
+}
+function netSay(text){
+  text = netClean(text, 200);
+  if (!text || NET.state !== 'in') return false;
+  netSend({t:'chat', text}); netLine(NET.name, text);
+  return true;
+}
+// keys while the chat box is open go to it, not the game; returns true when it took the key
+function netChatKey(e){
+  if (!NET.chatOpen) return false;
+  e.stopImmediatePropagation();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter'){ e.preventDefault(); netSay(chatIn.value); netChatClose(); }
+  else if (e.code === 'Escape' || e.code === 'Tab'){ e.preventDefault(); netChatClose(); }
+  return true;
+}
+chatIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== chatIn) netChatClose(); }, 0));
+
+// ---- the Online tab ----
+function netStatus(){
+  const n = 1 + [...NET.ghosts.values()].filter(g => !g.leaving).length;
+  if (NET.state === 'in') return n + ' of ' + NET_MAX + ' skaters here';
+  if (NET.state === 'joining') return 'Connecting…';
+  if (NET.state === 'reconnecting') return 'Reconnecting…';
+  return '';
+}
+function netUi(){
+  chatBar.textContent = NET.room ? 'Room ' + NET.room + ' · ' + netStatus() + (document.body.classList.contains('touch') ? '' : ' · Enter to chat') : '';
+  chatBar.style.display = NET.room ? '' : 'none';
+  if (!NET.room && !chatLog.children.length) chatEl.hidden = true; else chatEl.hidden = false;
+  if (typeof menuOpen !== 'undefined' && menuOpen && menuTab === 'Online'){
+    const focusIdx = [...bodyEl.querySelectorAll('.row')].indexOf(document.activeElement);
+    const typing = document.activeElement && document.activeElement.tagName === 'INPUT' && bodyEl.contains(document.activeElement);
+    if (typing) return;   // don't redraw under someone typing
+    renderMenu();
+    const rows = bodyEl.querySelectorAll('.row');
+    if (focusIdx >= 0 && rows.length) rows[Math.min(focusIdx, rows.length - 1)].focus(); else tabsEl.focus();
+  }
+}
+function netRow(label, note, opt){
+  const row = document.createElement('div'); row.className = 'row'; row.tabIndex = 0; row.opt = opt || {};
+  const lab = document.createElement('div'); lab.className = 'lab';
+  const b = document.createElement('b'); b.textContent = label; lab.appendChild(b);
+  if (note){ const sm = document.createElement('small'); sm.textContent = note; lab.appendChild(sm); }
+  const ctl = document.createElement('div'); ctl.className = 'ctl';
+  row.append(lab, ctl);
+  return [row, ctl];
+}
+function netButton(text, fn, ghost){
+  const b = document.createElement('button'); b.className = 'btn' + (ghost ? ' ghost' : ''); b.textContent = text; b.tabIndex = -1;
+  b.onclick = e => { e.stopPropagation(); fn(); };
+  return b;
+}
+function netInput(value, max, place, onEnter){
+  const i = document.createElement('input'); i.type = 'text'; i.maxLength = max; i.value = value; i.placeholder = place;
+  i.autocomplete = 'off'; i.spellcheck = false; i.tabIndex = -1; i.onenter = onEnter;
+  return i;
+}
+function netCopyLink(input){
+  const link = netLink();
+  const done = () => say('Invite link copied');
+  const fallback = () => { if (input){ input.focus(); input.select(); } say('Press Ctrl+C (or ⌘C) to copy the link'); };
+  try { navigator.clipboard.writeText(link).then(done, fallback); } catch (e){ fallback(); }
+}
+function buildOnline(){
+  const wrap = document.createElement('div'); wrap.className = 'online';
+  const name = netInput(NET.name, 16, 'Your name', () => { netSetName(name.value); name.value = NET.name; name.closest('.row').focus(); });
+  name.onchange = () => { netSetName(name.value); name.value = NET.name; };
+  let [row, ctl] = netRow('Your name', 'Shown above your head in rooms.', {activate:() => name.focus()});
+  ctl.appendChild(name); wrap.appendChild(row);
+  if (!NET.room){
+    [row, ctl] = netRow('Start a room', 'You get a link to send to friends. Up to ' + NET_MAX + ' skaters.', {button:['', () => netJoin(netNewCode()), () => true]});
+    ctl.appendChild(netButton('Create room', () => netJoin(netNewCode()))); wrap.appendChild(row);
+    const code = netInput('', 200, 'Code or link', () => netJoin(code.value));
+    [row, ctl] = netRow('Join a room', 'Paste your friend’s invite link, or type the code at the end of it.', {activate:() => code.focus()});
+    ctl.append(code, netButton('Join', () => netJoin(code.value), true)); wrap.appendChild(row);
+    if (NET.state === 'full' || NET.state === 'old'){
+      [row] = netRow(NET.state === 'full' ? 'That room is full' : 'Refresh to play online', NET.state === 'full' ? 'Rooms hold ' + NET_MAX + ' skaters.' : 'A newer version of Grid Skate is out.');
+      wrap.appendChild(row);
+    }
+  } else {
+    const link = netInput(netLink(), 200, '', null); link.readOnly = true; link.className = 'link';
+    [row, ctl] = netRow('Room ' + NET.room, netStatus(), {button:['', () => netCopyLink(link), () => true]});
+    ctl.appendChild(netButton('Copy invite link', () => netCopyLink(link))); wrap.appendChild(row);
+    const lr = document.createElement('div'); lr.className = 'linkrow'; lr.appendChild(link); wrap.appendChild(lr);
+    const say2 = netInput('', 200, 'Say something', () => { if (netSay(say2.value)) say2.value = ''; });
+    [row, ctl] = netRow('Chat', 'Or press Enter or T while playing.', {activate:() => say2.focus()});
+    ctl.append(say2, netButton('Send', () => { if (netSay(say2.value)) say2.value = ''; }, true)); wrap.appendChild(row);
+    const list = document.createElement('div'); list.className = 'plist';
+    const me = document.createElement('div'); me.className = 'pl';
+    const meName = document.createElement('span'); meName.textContent = NET.name + ' (you)'; me.appendChild(meName); list.appendChild(me);
+    for (const g of NET.ghosts.values()){
+      if (g.leaving) continue;
+      const p = document.createElement('div'); p.className = 'pl';
+      const nm = document.createElement('span'); nm.textContent = g.name; p.appendChild(nm);
+      const muted = NET.muted.has(g.id);
+      p.appendChild(netButton(muted ? 'Unmute' : 'Mute', () => { muted ? NET.muted.delete(g.id) : NET.muted.add(g.id); netUi(); }, true));
+      list.appendChild(p);
+    }
+    wrap.appendChild(list);
+    [row, ctl] = netRow('Leave room', 'Back to skating on your own.', {button:['', () => netLeave(false), () => true]});
+    ctl.appendChild(netButton('Leave', () => netLeave(false), true)); wrap.appendChild(row);
+  }
+  return wrap;
+}
+netUi();
+// opened from an invite link: jump straight in
+try { const q = new URLSearchParams(location.search).get('room'); if (q) netJoin(q); } catch (e) {}
+
 renderer.setAnimationLoop(now => {
   const padClosed = menuPadPoll(now); konamiPad();
   if (mapLoading){ last = now; return; }
   if (!settingsMapDone){ settingsMapDone = true; applyTextures(); }   // the park's textures exist now
-  if (customOpen){ last = now; frames = 0; fpsStart = now; customFrame(now); updateAudio(); return; }   // paused, dressing up
+  if (customOpen){ last = now; frames = 0; fpsStart = now; netFrame(now, 0); customFrame(now); updateAudio(); return; }   // paused, dressing up
   if (SET.fps && !menuOpen){ if (now < nextFrameDue - 1) return; nextFrameDue = Math.max(nextFrameDue + 1000/SET.fps, now); }
   if (menuOpen || padClosed){ // paused: keep drawing the frozen scene behind the menu
-    last = now; frames = 0; fpsStart = now; renderer.render(scene, camera); updateAudio(); tickPlayer(); return;
+    last = now; frames = 0; fpsStart = now; netFrame(now, 0); renderer.render(scene, camera); netTags(); updateAudio(); tickPlayer(); return;
   }
   const dt = Math.max(0, Math.min((now - last)/1000, .05)); last = now;
   frames++;
@@ -2575,7 +3090,7 @@ renderer.setAnimationLoop(now => {
     fpsEl.textContent = Math.round(frames*1000/(now - fpsStart)) + ' FPS';
     frames = 0; fpsStart = now;
   }
-  readPad(dt); update(dt); pose(dt); updateShadow(); updateAudio();
+  readPad(dt); update(dt); netCollide(dt); pose(dt); updateShadow(); updateAudio(); netFrame(now, dt);
   if (s.on){ // only follow the skater while riding
     const swing = s.h + s.camFlip - cam.heading;
     cam.heading += Math.atan2(Math.sin(swing), Math.cos(swing)) * ease(5,dt);
@@ -2585,7 +3100,7 @@ renderer.setAnimationLoop(now => {
   camera.lookAt(s.x, .9 + s.y + s.fy, s.z);
   // slide the grid in whole cells so it never runs out
   grid.position.set(Math.round(s.x/2)*2, 0, Math.round(s.z/2)*2);
-  renderer.render(scene, camera);
+  renderer.render(scene, camera); netTags();
   const text = s.rag ? 'Bailed' : s.on ? 'Riding, ' + Math.round(Math.abs(s.speed)*2.237) + ' mph' : 'On foot';
   if (text !== shown) stateEl.textContent = shown = text;
 

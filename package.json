@@ -1,0 +1,15 @@
+{
+  "name": "gridskate",
+  "private": true,
+  "type": "module",
+  "description": "Grid Skate: the game page, plus the room server for playing online (api/ws.js).",
+  "scripts": {
+    "dev": "node server/dev.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
