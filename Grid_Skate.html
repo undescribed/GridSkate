@@ -182,6 +182,7 @@ A D / ← →: turn<br>
 E: get on / off board<br>
 Space: ollie<br>
 J kickflip, K heelflip, L shove-it, I 360 flip<br>
+Two flip keys together: J+L varial kickflip, K+L varial heelflip, J+K hardflip, K+I laser flip, J+I double kickflip, L+I 360 shove-it<br>
 A D in the air: spin<br>
 Shift + A/D: powerslide (pad: left stick down-diagonal)<br>
 Grind: ollie onto a rail. A/D turns the board, W/S dips nose/tail<br>
@@ -1051,7 +1052,8 @@ async function loadMapAsync(){
 // ---- Skill / trick chain: every trick is a link; the multiplier is the number of links ----
 const CHAIN_GRACE = 4; // seconds you can roll between tricks before the chain banks
 const TRICK_PTS = {'Kickflip':100, 'Heelflip':100, 'Pop shove-it':100, '360 flip':200, 'Left grab':75, 'Right grab':75,
-  'Double grab':125, 'Bean plant':125, 'Fastplant':125, 'Caveman':100};
+  'Double grab':125, 'Bean plant':125, 'Fastplant':125, 'Caveman':100,
+  'Varial kickflip':150, 'Varial heelflip':150, 'Hardflip':175, 'Laser flip':250, 'Double kickflip':200, '360 shove-it':150};
 let totalScore = 0, bestChain = 0;
 let combo = {tricks:[], points:0, grace:0, grindIdx:-1, lastGrind:''};
 function resetCombo(){ combo = {tricks:[], points:0, grace:0, grindIdx:-1, lastGrind:''}; }
@@ -1155,6 +1157,32 @@ const TRICKS = {
   KeyL: {name:'Pop shove-it', roll:0, yaw:1},
   KeyI: {name:'360 flip', roll:-2, yaw:2}
 };
+// two flip keys pressed together (within CHORD_MS) make a combined trick. roll: half flips (− kickflip way,
+// + heelflip way); yaw: half turns of the board (+ backside shove-it, − frontside)
+const COMBOS = {
+  'KeyJ+KeyL': {name:'Varial kickflip', roll:-2, yaw:1},   // kickflip + backside shove-it
+  'KeyK+KeyL': {name:'Varial heelflip', roll:2, yaw:-1},   // heelflip + frontside shove-it
+  'KeyJ+KeyK': {name:'Hardflip', roll:-2, yaw:-1},         // kickflip + frontside shove-it
+  'KeyI+KeyK': {name:'Laser flip', roll:2, yaw:-2},        // heelflip + frontside 360 shove-it
+  'KeyI+KeyJ': {name:'Double kickflip', roll:-4, yaw:0},
+  'KeyI+KeyL': {name:'360 shove-it', roll:0, yaw:2}
+};
+const CHORD_MS = 120;
+let chord = null;
+function trickKey(code){
+  const now = performance.now();
+  if (chord && chord.code !== code && now - chord.at < CHORD_MS){
+    const combo = COMBOS[[chord.code, code].sort().join('+')];
+    chord = null;
+    if (combo){
+      // turn the trick from the first key into the combined one, if it has only just started
+      if (s.pending && s.pending.trick){ s.pending.trick = combo; return; }
+      if (s.trick && s.trick.t < .15){ s.trick = {...combo, t:s.trick.t}; return; }
+    }
+  }
+  chord = {code, at:now};
+  doTrick(TRICKS[code]);
+}
 const FLIP_TIME = .45;
 let messageTimer;
 function say(text){
@@ -1305,7 +1333,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') toggle();
   if (e.code === 'Space' && !s.on) footJump();
   else if (e.code === 'Space' && !s.air) doTrick(null);
-  if (TRICKS[e.code]) doTrick(TRICKS[e.code]);
+  if (TRICKS[e.code]) trickKey(e.code);
   if (e.code === 'KeyR') reset();
 });
 addEventListener('keyup', e => keys[e.code] = false);
