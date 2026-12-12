@@ -591,8 +591,9 @@ for (const z of [-.27,.27]){
   }
 }
 
-// Skater (faces +Z). The joints sit exactly where they always have (the arm reach and the ragdoll rely on
-// them); the shapes on them are rounded and lit, and which ones show depends on the chosen styles.
+// Skater (faces +Z). Shapes are turned on lathes so limbs swell and taper like real ones, and every joint
+// has a ball the parts on either side sink into, so nothing pulls apart when a limb swings.
+// Which pieces show depends on the chosen styles (see applyLook).
 const rider = group(scene);
 const hips = group(rider, 0,.85,0); // drops when the knees bend
 const body = group(hips, 0,0,0);
@@ -600,34 +601,43 @@ function part(keys, m){ for (const k of [].concat(keys)) (LOOKPART[k] = LOOKPART
 function mesh(parent, geo, m, x=0, y=0, z=0, sx=1, sy=1, sz=1){
   const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(sx,sy,sz); parent.add(o); return o;
 }
-const sph = (r, w=16, h=12) => new THREE.SphereGeometry(r, w, h);
+const sph = (r, w=18, h=14) => new THREE.SphereGeometry(r, w, h);
 const cap = (r, frac, w=22, h=10) => new THREE.SphereGeometry(r, w, h, 0, Math.PI*2, 0, Math.PI*frac);   // the top of a sphere
-const tube = (rt, rb, len, n=14) => new THREE.CylinderGeometry(rt, rb, len, n);
+const tube = (rt, rb, len, n=16) => new THREE.CylinderGeometry(rt, rb, len, n);
+// a shape turned on a lathe, hanging down from a joint: [how far down (0 = joint, 1 = len), radius] pairs
+function lathe(len, prof, n=18){
+  return new THREE.LatheGeometry(prof.slice().sort((a, b) => b[0] - a[0]).map(([t, r]) => new THREE.Vector2(r, -t*len)), n);
+}
 // pieces that get wider or narrower with the chosen build
 function sized(o, list = 'limb'){ o.userData.sx = o.scale.x; o.userData.sz = o.scale.z; (LOOKPART[list] = LOOKPART[list] || []).push(o); return o; }
 
-// hips and torso: a shirt shaped on a lathe, flattened front to back
-const pelvis = sized(mesh(hips, tube(.158,.166,.17,20), LM.pants, 0,-.04,0, 1,1,.68), 'trunk');
-sized(mesh(hips, tube(.163,.163,.032,20), LM.belt, 0,.035,0, 1,1,.68), 'trunk');
-const torsoShape = new THREE.LatheGeometry([[0,0],[.152,0],[.162,.06],[.17,.18],[.19,.32],[.207,.41],[.217,.47],[.195,.515],[.13,.552],[.055,.572],[0,.576]]
-  .map(([r, y]) => new THREE.Vector2(r, y)), 24);
-const torso = sized(mesh(body, torsoShape, LM.top, 0,.02,0, 1,1,.62), 'trunk');
+// hips: pelvis shaped down to the crotch, seat, belt
+const pelvisShape = new THREE.LatheGeometry([[0,-.165],[.07,-.155],[.135,-.12],[.166,-.06],[.167,0],[.16,.06],[0,.066]]
+  .map(([r, y]) => new THREE.Vector2(r, y)), 22);
+const pelvis = sized(mesh(hips, pelvisShape, LM.pants, 0,0,0, 1,1,.7), 'trunk');
+for (const x of [-.07, .07]) sized(mesh(hips, sph(.08), LM.pants, x,-.075,-.035, 1,.95,.62), 'trunk');   // seat
+sized(mesh(hips, tube(.162,.162,.03,22), LM.belt, 0,.035,0, 1,1,.7), 'trunk');
+// torso: a shirt on a lathe, narrow at the waist, full at the chest, sloping from the neck to the shoulders
+const torsoShape = new THREE.LatheGeometry([[0,0],[.15,0],[.147,.06],[.15,.14],[.168,.25],[.186,.34],[.198,.4],[.203,.44],[.2,.47],
+  [.18,.505],[.13,.54],[.058,.566],[0,.57]].map(([r, y]) => new THREE.Vector2(r, y)), 26);
+const torso = sized(mesh(body, torsoShape, LM.top, 0,.02,0, 1,1,.64), 'trunk');
 // hoodie: hood bunched behind the neck, front pocket, drawstrings
-part('hoodie', sized(mesh(body, sph(.11,16,10), LM.top, 0,.535,-.095, 1.3,.62,.78), 'trunk'));
-part('hoodie', mesh(body, new THREE.BoxGeometry(.21,.1,.03), LM.topDark, 0,.16,.104));
-for (const x of [-.035, .035]) part('hoodie', mesh(body, tube(.005,.005,.13,6), LM.lace, x,.45,.122));
-mesh(body, tube(.05,.056,.13), LM.skin, 0,.6,0);   // neck
+part('hoodie', sized(mesh(body, sph(.11,18,12), LM.top, 0,.535,-.095, 1.3,.62,.78), 'trunk'));
+part('hoodie', mesh(body, new THREE.BoxGeometry(.21,.1,.03), LM.topDark, 0,.16,.1));
+for (const x of [-.035, .035]) part('hoodie', mesh(body, tube(.005,.005,.13,6), LM.lace, x,.44,.136));
+mesh(body, tube(.048,.056,.15), LM.skin, 0,.6,0);   // neck
 
-// head: skull and face, ears, eyes, brows, nose, mouth
+// head: skull, jaw and face, ears, eyes, brows, nose, mouth
 const head = group(body, 0,.74,0);
-mesh(head, sph(.118,24,18), LM.skin, 0,0,0, .9,1.06,.98);
-for (const x of [-.104, .104]) mesh(head, sph(.03,10,8), LM.skin, x,-.005,-.004, .45,1,.8);
+mesh(head, sph(.118,26,20), LM.skin, 0,0,0, .9,1.06,.98);
+mesh(head, sph(.09,20,14), LM.skin, 0,-.05,.022, .96,.78,.98);   // jaw and chin
+for (const x of [-.104, .104]) mesh(head, sph(.03,12,10), LM.skin, x,-.005,-.004, .45,1,.8);
 for (const x of [-.04, .04]){
-  mesh(head, sph(.0135,8,6), LM.eye, x,.008,.104);
+  mesh(head, sph(.0135,10,8), LM.eye, x,.008,.104);
   part('brow', mesh(head, new THREE.BoxGeometry(.036,.008,.01), LM.hair, x,.04,.103));
 }
-mesh(head, sph(.02,10,8), LM.skin, 0,-.018,.111, .8,1.05,1);
-mesh(head, new THREE.BoxGeometry(.042,.007,.01), LM.lip, 0,-.056,.102);
+mesh(head, sph(.02,12,10), LM.skin, 0,-.018,.111, .8,1.05,1);
+mesh(head, new THREE.BoxGeometry(.042,.007,.01), LM.lip, 0,-.058,.104);
 // hair styles
 part('hair_top', mesh(head, cap(.124,.5), LM.hair, 0,.012,-.006, .93,1,1));
 part('hair_back', mesh(head, cap(.122,.43), LM.hair, 0,-.004,-.012, .93,1,1)).rotation.x = -Math.PI/2;
@@ -650,44 +660,61 @@ part('hat_beanie', mesh(head, cap(.134,.56), LM.hat, 0,.004,-.004, .96,1.22,1.02
 part('hat_beanie', mesh(head, new THREE.CylinderGeometry(.138,.138,.056,24,1,true), LM.hatDark, 0,.012,-.004, .96,1,1.02));
 part('hat_beanie', mesh(head, sph(.03,10,8), LM.hat, 0,.172,-.004));
 
-// hip/shoulder -> knee/elbow -> foot/hand; each limb has .knee and .end (same lengths as always)
+// limb shapes (shared by both sides)
+const G = {
+  upperArm: lathe(.3, [[0,0],[.02,.044],[.1,.05],[.35,.049],[.7,.043],[.95,.04],[1.03,0]]),
+  teeSleeve: lathe(.3, [[0,0],[.02,.058],[.12,.07],[.15,.07],[.5,.066],[.56,.065],[.565,0]]),
+  longSleeve: lathe(.3, [[0,0],[.02,.058],[.12,.07],[.2,.071],[.6,.066],[1,.059],[1.04,0]]),
+  forearm: lathe(.3, [[-.03,0],[-.01,.041],[.15,.045],[.4,.041],[.8,.032],[.97,.029],[1.02,0]]),
+  foreSleeve: lathe(.3, [[-.03,0],[-.01,.06],[.4,.057],[.8,.052],[.86,.052],[.865,0]]),
+  thigh: lathe(.42, [[-.05,0],[-.03,.079],[.1,.081],[.4,.074],[.75,.06],[.95,.052],[1.03,0]]),
+  pantsThigh: lathe(.42, [[-.05,0],[-.03,.092],[.15,.094],[.55,.086],[.9,.074],[1.03,0]]),
+  shorts: lathe(.42, [[-.05,0],[-.03,.098],[.3,.098],[.6,.095],[.64,.094],[.645,0]]),
+  shin: lathe(.43, [[-.03,0],[-.01,.05],[.18,.056],[.45,.047],[.8,.036],[.97,.033],[1.02,0]]),
+  pantsShin: lathe(.43, [[-.02,0],[0,.072],[.45,.066],[.9,.063],[.99,.065],[1,0]]),
+};
+
+// shoulder -> elbow -> hand; each limb has .knee and .end
 function arm(x){
-  const g = group(body, x,.54,0);
-  part('shoulder', mesh(g, sph(.063,14,10), LM.top));
-  sized(mesh(g, tube(.05,.045,.3), LM.skin, 0,-.15,0));                                    // bare upper arm
-  part('sleeve_tee', sized(mesh(g, tube(.067,.061,.17), LM.top, 0,-.075,0)));              // T-shirt sleeve
-  part('sleeve_long', sized(mesh(g, tube(.065,.057,.3), LM.top, 0,-.15,0)));               // hoodie sleeve
+  const g = group(body, x,.465,0);
+  part('shoulder', mesh(g, sph(.064), LM.top, x > 0 ? -.008 : .008,-.004,0, 1.12,1.1,1.1));   // deltoid, sunk into the torso
+  sized(mesh(g, G.upperArm, LM.skin));                                                     // bare upper arm
+  part('sleeve_tee', sized(mesh(g, G.teeSleeve, LM.top)));                                 // T-shirt sleeve
+  part('sleeve_long', sized(mesh(g, G.longSleeve, LM.top)));                               // hoodie sleeve
   g.knee = group(g, 0,-.3,0);
-  part('elbow', mesh(g.knee, sph(.049,12,8), LM.skin));
-  sized(mesh(g.knee, tube(.045,.036,.3), LM.skin, 0,-.15,0));                              // forearm
-  part('sleeve_long', sized(mesh(g.knee, tube(.057,.049,.26), LM.top, 0,-.13,0)));
-  part('sleeve_long', mesh(g.knee, tube(.051,.051,.032), LM.topDark, 0,-.26,0));           // cuff
+  part('elbow', mesh(g.knee, sph(.044,14,10), LM.skin));
+  sized(mesh(g.knee, G.forearm, LM.skin));                                                 // forearm
+  part('sleeve_long', sized(mesh(g.knee, G.foreSleeve, LM.top)));
+  part('sleeve_long', mesh(g.knee, tube(.053,.053,.03), LM.topDark, 0,-.255,0));           // cuff
   g.end = group(g.knee, 0,-.3,0);
-  mesh(g.end, sph(.042,12,10), LM.skin, 0,-.04,0, .6,1.08,.92);                           // hand
-  mesh(g.end, sph(.016,8,6), LM.skin, 0,-.025,.032, 1,1.7,1);                              // thumb
+  mesh(g.end, sph(.04,14,12), LM.skin, 0,-.045,.004, .62,1.12,1);                          // palm
+  mesh(g.end, sph(.034,12,10), LM.skin, 0,-.088,.016, .58,.95,.9).rotation.x = .35;       // curled fingers
+  mesh(g.end, sph(.015,10,8), LM.skin, x > 0 ? -.004 : .004,-.035,.036, 1,1.6,1).rotation.x = .4;   // thumb
   return g;
 }
+// hip -> knee -> foot; each limb has .knee and .end
 function leg(x){
   const g = group(hips, x,0,0);
-  sized(mesh(g, tube(.062,.052,.42), LM.skin, 0,-.21,0));                                   // bare thigh
-  part('pants_long', sized(mesh(g, tube(.088,.072,.43), LM.pants, 0,-.205,0)));
-  part('pants_shorts', sized(mesh(g, tube(.093,.085,.27), LM.pants, 0,-.12,0)));
+  sized(mesh(g, sph(.088), LM.pants));                                                     // hip joint
+  sized(mesh(g, G.thigh, LM.skin));                                                        // bare thigh
+  part('pants_long', sized(mesh(g, G.pantsThigh, LM.pants)));
+  part('pants_shorts', sized(mesh(g, G.shorts, LM.pants)));
   g.knee = group(g, 0,-.42,0);
-  mesh(g.knee, sph(.053,12,8), LM.skin);                                                  // bare knee
-  part('pants_long', sized(mesh(g.knee, sph(.072,12,8), LM.pants)));                      // knee of long pants
-  sized(mesh(g.knee, tube(.05,.042,.43), LM.skin, 0,-.215,0));                              // bare shin
-  part('pants_long', sized(mesh(g.knee, tube(.069,.061,.43), LM.pants, 0,-.215,0)));
-  part('sock', mesh(g.knee, tube(.047,.046,.1,10), LM.sock, 0,-.385,0));
+  mesh(g.knee, sph(.052,14,10), LM.skin, 0,0,.006);                                        // bare knee
+  part('pants_long', sized(mesh(g.knee, sph(.071,14,10), LM.pants)));                      // knee of long pants
+  sized(mesh(g.knee, G.shin, LM.skin));                                                    // bare shin and calf
+  part('pants_long', sized(mesh(g.knee, G.pantsShin, LM.pants)));
+  part('sock', mesh(g.knee, tube(.037,.036,.1,12), LM.sock, 0,-.385,0));
   g.end = group(g.knee, 0,-.43,0);
   // shoe: flat sole, rounded upper, ankle collar and laces
   mesh(g.end, new THREE.BoxGeometry(.112,.026,.285), LM.sole, 0,.013,.05);
-  mesh(g.end, sph(.1,18,12), LM.shoe, 0,.05,.052, .55,.45,1.36);
+  mesh(g.end, sph(.1,20,14), LM.shoe, 0,.05,.052, .55,.45,1.36);
   mesh(g.end, tube(.048,.053,.06), LM.shoe, 0,.086,-.016);
   mesh(g.end, new THREE.BoxGeometry(.034,.006,.075), LM.lace, 0,.091,.086).rotation.x = -.35;
   return g;
 }
-const legL = leg(.13), legR = leg(-.13);
-const armL = arm(.28), armR = arm(-.28);
+const legL = leg(.095), legR = leg(-.095);
+const armL = arm(.19), armR = arm(-.19);
 LOOKPART.ready = true; applyLook();
 
 // ---- Ramps: each has a height profile along its own forward axis ----
@@ -1221,7 +1248,7 @@ const JOINTS = ['head','neck','hip','eL','eR','hL','hR','kL','kR','fL','fR'];
 const IX = Object.fromEntries(JOINTS.map((k,i) => [k,i]));
 const LINKS = [['neck','hip',.55],['head','neck',.3],['head','hip',.85],['neck','eL',.4],['eL','hL',.3],
   ['neck','eR',.4],['eR','hR',.3],['hip','kL',.42],['kL','fL',.43],['hip','kR',.42],['kR','fR',.43],
-  ['eL','eR',.7],['kL','kR',.28],['fL','fR',.3]];
+  ['eL','eR',.55],['kL','kR',.2],['fL','fR',.24]];
 const SEGS = [['hip','neck',.4,.24,0x2f5d50],['neck','eL',.13,.14,0xd9a47c],['eL','hL',.12,.13,0xd9a47c],
   ['neck','eR',.13,.14,0xd9a47c],['eR','hR',.12,.13,0xd9a47c],['hip','kL',.15,.15,0x2b3547],
   ['kL','fL',.13,.14,0x2b3547],['hip','kR',.15,.15,0x2b3547],['kR','fR',.13,.14,0x2b3547],['head','head',.26,.26,0xd9a47c]];
@@ -1582,7 +1609,7 @@ function update(dt){
     }
     s.speed = lerp(s.speed, moving ? (pad.sprint ? 5.5 : 3.2) : 0, ease(s.speed > 3.5 ? 3 : 10, dt));
     s.camFlip = 0;
-    s.walk += s.speed * dt * 3;
+    s.walk += s.speed * dt * strideRate(Math.abs(s.speed));   // longer strides when running
   }
 
   // move in short substeps so ramps behave the same at any frame rate
@@ -1704,7 +1731,7 @@ const ikV = new THREE.Vector3(), ikE = new THREE.Vector3(), ikP = new THREE.Vect
 const ikQ = new THREE.Quaternion(), ikR = new THREE.Quaternion(), downV = new THREE.Vector3(0,-1,0);
 function reach(arm, sx, tx, ty, tz, k){
   ikV.set(tx,ty,tz).sub(hips.position).applyQuaternion(ikQ.copy(body.quaternion).invert());
-  ikV.x -= sx; ikV.y -= .54;
+  ikV.x -= sx; ikV.y -= .465;
   const d = ikV.length(), bend = Math.acos(Math.min(d, .595)/.6), dir = ikV.divideScalar(d || 1);
   ikQ.setFromUnitVectors(downV, dir).multiply(ikR.setFromAxisAngle(xAxis, bend));
   // swing the elbow around the shoulder-to-hand line so it points outward and back, wrapping around the leg
@@ -1714,6 +1741,48 @@ function reach(arm, sx, tx, ty, tz, k){
   ikQ.premultiply(ikR.setFromAxisAngle(dir, phi));
   arm.quaternion.slerp(ikQ, k);
   arm.knee.rotation.x = lerp(arm.knee.rotation.x, -2*bend, k);
+}
+// ---- Walking and running. One stride is a full turn of s.walk (the legs are half a turn apart).
+// Each leg spends part of the stride planted: the thigh sweeps back at an even rate, so the foot stays put
+// on the ground while the body passes over it. Then it swings through: the knee folds, the toes drop and the
+// thigh comes forward. Whichever foot is planted sets how high the hips ride, so the body rises and falls.
+const STRIDE = {walkRate:3.8, runRate:2.45, leg:.85};
+const strideRun = v => Math.max(0, Math.min(1, (v - 3.6)/1.6));
+const strideRate = v => STRIDE.walkRate + (STRIDE.runRate - STRIDE.walkRate)*strideRun(v);   // s.walk per metre
+function strideLeg(ph, gw, run){
+  const planted = .58 - .2*run;                                        // share of the stride a foot is down
+  const len = 2*Math.PI/(STRIDE.walkRate + (STRIDE.runRate - STRIDE.walkRate)*run);   // metres per stride
+  const A = Math.asin(Math.min(.85, planted*len/(2*STRIDE.leg)))*gw;   // thigh sweep that covers that ground
+  const u = ((ph/(2*Math.PI)) % 1 + 1) % 1;
+  if (u < planted){
+    const q = u/planted;
+    return {th:-A + 2*A*q - .08*run*gw, kn:(.06 + .12*run + .14*Math.sin(Math.PI*q)*(1 - .5*run))*gw, toe:0};
+  }
+  const q = (u - planted)/(1 - planted), lift = Math.sin(Math.PI*Math.pow(q, .8));
+  const fwd = .5 - .5*Math.cos(Math.PI*Math.pow(q, .72));   // the thigh comes through early, then reaches
+  return {th:A - 2*A*fwd - .08*run*gw, kn:(.06 + (.9 + .75*run)*lift)*gw, toe:.25*lift*gw};
+}
+function walkLegs(gw, run, k){
+  for (const [l, ph] of [[legL, s.walk], [legR, s.walk + Math.PI]]){
+    const g = strideLeg(ph, gw, run);
+    l.rotation.x = lerp(l.rotation.x, g.th, k);      // + is the thigh back
+    l.rotation.z = lerp(l.rotation.z, 0, k);
+    l.knee.rotation.x = lerp(l.knee.rotation.x, g.kn, k);
+    l.end.rotation.x = -(l.rotation.x + l.knee.rotation.x) + g.toe;   // planted foot flat, swinging toes drop
+  }
+  const reach = l => STRIDE.leg/.85*(.42*Math.cos(l.rotation.x) + .43*Math.cos(l.rotation.x + l.knee.rotation.x));
+  hips.position.y = Math.max(reach(legL), reach(legR));   // standing on whichever foot is lower
+}
+// how far back the left leg is, -1..1: the arms and the twist follow it
+const strideSwing = () => { const A = Math.abs(strideLeg(0, 1, 0).th) || 1; return Math.max(-1, Math.min(1, legL.rotation.x/A)); };
+function walkArms(gw, run, k){
+  const B = (.34 + .5*run)*gw, sw = strideSwing();
+  armL.rotation.y = lerp(armL.rotation.y, 0, k); armR.rotation.y = lerp(armR.rotation.y, 0, k);
+  armL.rotation.x = lerp(armL.rotation.x, -B*sw - .04*gw, k);       // forward as the left leg goes back
+  armR.rotation.x = lerp(armR.rotation.x, .15*B*sw, k);             // the right hand carries the board
+  armL.rotation.z = lerp(armL.rotation.z, .1 + .05*run, k); armR.rotation.z = lerp(armR.rotation.z, -.13, k);
+  armL.knee.rotation.x = lerp(armL.knee.rotation.x, -.14 - (.2 + 1.1*run)*gw - .4*Math.max(0, B*sw), k);
+  armR.knee.rotation.x = lerp(armR.knee.rotation.x, -.3, k);
 }
 const turnQ = (q, axis, angle) => q.multiply(tmp.setFromAxisAngle(axis, angle));
 const hand = new THREE.Vector3();
@@ -1725,6 +1794,8 @@ function pose(dt){
   const k = ease(12, dt);
   const fx = Math.sin(s.h), fz = Math.cos(s.h);
   const rx = -fz, rz = fx; // rider's right-hand side
+  const gait = !s.on && !s.jumpWind && s.fy === 0 && !s.pending, kg = ease(35, dt);
+  const gv = Math.abs(s.speed), gw = gait ? Math.min(gv/3.2, 1) : 0, run = gait ? Math.max(0, Math.min(1, (gv - 3.6)/1.6)) : 0;
 
   // stance is sideways; the body opens up to face forward while pushing
   const yaw = s.on && !pushing ? -Math.PI/2 + s.stance : 0;
@@ -1762,7 +1833,7 @@ function pose(dt){
   turnQ(rider.quaternion, up3, s.slide);
   turnQ(rider.quaternion, zAxis, roll);                   // lean with the board
   turnQ(rider.quaternion, up3, body.userData.yaw + s.spin);
-  body.rotation.x = lerp(body.rotation.x, pushing ? .25 : s.grab ? fold : braking ? -.15 : s.air ? .12 : 0, k);
+  body.rotation.x = lerp(body.rotation.x, pushing ? .25 : s.grab ? fold : braking ? -.15 : s.air ? .12 : gait ? .1*gw + .32*run : 0, gait ? kg : k);
   body.rotation.z = lerp(body.rotation.z, 0, k);
 
   let lx = 0, rxRot = 0, spread = 0;
@@ -1779,6 +1850,7 @@ function pose(dt){
   const aL = planting === 'L' ? 0 : bend;
   const aR = pushing || braking || planting === 'R' ? 0 : bend;
   const flex = v => Math.max(0, v) * 1.1; // knee bends as a swinging foot goes back
+  if (gait) walkLegs(gw, run, kg); else {
   legL.rotation.x = lerp(legL.rotation.x, lx - aL, k);
   legL.knee.rotation.x = lerp(legL.knee.rotation.x, 2*aL + flex(lx), k);
   legR.rotation.x = pushing ? rxRot : lerp(legR.rotation.x, rxRot - aR, k);
@@ -1787,6 +1859,10 @@ function pose(dt){
   legR.rotation.z = lerp(legR.rotation.z, braking ? -.6 : planting === 'R' ? -.45 : -spread, k); // braking: back foot out to the ground
   for (const l of [legL, legR]) l.end.rotation.x = -(l.rotation.x + l.knee.rotation.x); // shoes stay flat
   hips.position.y = .85*Math.cos(planting === 'R' ? aR : aL);
+  }
+  // walking twists the pelvis one way and the shoulders the other; the head keeps looking ahead
+  const tw = gait ? strideSwing()*gw*(.1 + .07*run) : 0;
+  hips.rotation.y = lerp(hips.rotation.y, tw, kg); body.rotation.y = lerp(body.rotation.y, -1.9*tw, kg); head.rotation.y = lerp(head.rotation.y, .9*tw, kg);
 
   // arms swing opposite the legs, elbows bend, and a grab reaches for the board
   let aLx = -(pushing ? rxRot : lx)*.7, aRx = pushing ? 0 : lx*.4;
@@ -1796,9 +1872,10 @@ function pose(dt){
     // hands go to the board's edges: left edge = rider -z, right edge = rider +z. The board is pulled up toward the hands.
     const off = rider.userData.off, y = -.015 + (s.air ? .3 : .12)*gr;
     const useL = s.grab !== 'Right grab', useR = s.grab !== 'Left grab';
-    reach(armL, .28, useL ? .33 : .7, useL ? y : .35, useL ? -(off + .14) : .15, k);   // the other arm is out for balance
-    reach(armR, -.28, useR ? -.12 : -.7, useR ? y : .35, useR ? .14 - off : .15, k);
-  } else {
+    reach(armL, .19, useL ? .33 : .7, useL ? y : .35, useL ? -(off + .14) : .15, k);   // the other arm is out for balance
+    reach(armR, -.19, useR ? -.12 : -.7, useR ? y : .35, useR ? .14 - off : .15, k);
+  } else if (gait) walkArms(gw, run, kg);
+  else {
     armL.rotation.y = lerp(armL.rotation.y, 0, k); armR.rotation.y = lerp(armR.rotation.y, 0, k);
     armL.rotation.x = lerp(armL.rotation.x, aLx, k); armR.rotation.x = lerp(armR.rotation.x, aRx, k);
     armL.rotation.z = lerp(armL.rotation.z, aLz, k); armR.rotation.z = lerp(armR.rotation.z, aRz, k);
@@ -2815,7 +2892,7 @@ function netBuild(id){
   const tag = document.createElement('div'); tag.className = 'tag'; tag.style.display = 'none';
   const nameEl = document.createElement('b'), trickEl = document.createElement('small');
   tag.append(nameEl, trickEl); document.getElementById('nettags').appendChild(tag);
-  return {id, M, P, canvas, rider:r, board:b, deck:map.get(deck), wheels:wheels.map(w => map.get(w)), body:map.get(body), hips:map.get(hips),
+  return {id, M, P, canvas, rider:r, board:b, deck:map.get(deck), wheels:wheels.map(w => map.get(w)), body:map.get(body), hips:map.get(hips), head:map.get(head),
     legL:limb(legL), legR:limb(legR), armL:limb(armL), armR:limb(armR), rag, ragHat, J:JOINTS.map(() => new THREE.Vector3()),
     buf:[], off:undefined, lastSend:-1, seenAt:0, cur:null, vel:new THREE.Vector3(), tag, nameEl, trickEl, trickUntil:0,
     leaving:0, touching:false, shown:'', look:{}};
@@ -2887,6 +2964,7 @@ function netPose(g, rt, dt){
   let i = 23;
   for (const l of [g.legL, g.legR]){ l.rotation.x = L(i); l.rotation.z = L(i + 1); l.knee.rotation.x = L(i + 2); l.end.rotation.x = -(l.rotation.x + l.knee.rotation.x); i += 3; }
   for (const arm of [g.armL, g.armR]){ quat(arm, i); arm.knee.rotation.x = L(i + 4); i += 5; }
+  g.body.rotation.y = L(i); g.hips.rotation.y = L(i + 1); g.head.rotation.y = L(i + 2);
   return true;
 }
 function netCapture(f){
@@ -2900,6 +2978,7 @@ function netCapture(f){
   let i = 23;
   for (const l of [legL, legR]){ f[i++] = l.rotation.x; f[i++] = l.rotation.z; f[i++] = l.knee.rotation.x; }
   for (const arm of [armL, armR]){ arm.quaternion.toArray(f, i); i += 4; f[i++] = arm.knee.rotation.x; }
+  f[i++] = body.rotation.y; f[i++] = hips.rotation.y; f[i++] = head.rotation.y;   // the walking twist
   for (; i < NET_FLOATS; i++) f[i] = 0;
 }
 // every frame: send your skater, move everyone else
