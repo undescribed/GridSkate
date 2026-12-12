@@ -42,6 +42,7 @@ body.touch #np{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 #menu[hidden]{display:none}
 #menu .panel{width:min(600px,94vw);max-height:min(86vh,720px);display:flex;flex-direction:column;background:#f2efe6;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden}
 #menu .mhead{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 10px}
+#menu .hb{display:flex;gap:8px}
 #menu h2{margin:0;font:800 24px/1 system-ui,sans-serif;letter-spacing:.01em}
 #menu .tabs{display:flex;gap:6px;padding:0 20px 12px;flex-wrap:wrap;border-bottom:1px solid rgba(20,32,42,.12);outline:none}
 #menu .tabs button{border:0;background:transparent;color:#14202a;font:700 14px system-ui,sans-serif;padding:8px 12px;border-radius:999px;cursor:pointer}
@@ -109,12 +110,42 @@ body.touch #menu .hint{visibility:hidden}
   #menu .transport .ctl{justify-content:center}
   #menu input[type=range]{flex:1;width:auto}
 }
+body.customizing #hud,body.customizing #fps,body.customizing #gear,body.customizing #touch,body.customizing #np{display:none !important}
+#custom{position:fixed;inset:0;z-index:18;pointer-events:none;font:15px/1.4 system-ui,sans-serif;color:#14202a}
+#custom[hidden]{display:none}
+#custom .cpanel{pointer-events:auto;position:absolute;left:calc(16px + env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(400px,calc(100vw - 32px));display:flex;flex-direction:column;background:rgba(242,239,230,.97);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);overflow:hidden}
+#custom .mhead{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 10px}
+#custom h2{margin:0;font:800 24px/1 system-ui,sans-serif}
+#custom .ctabs{display:flex;gap:6px;padding:0 20px 12px;border-bottom:1px solid rgba(20,32,42,.12);outline:none}
+#custom .ctabs button{border:0;background:transparent;color:#14202a;font:700 14px system-ui,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer}
+#custom .ctabs button:hover{background:rgba(20,32,42,.08)}
+#custom .ctabs button.on{background:#14202a;color:#f2efe6}
+#custom .ctabs:focus-visible button.on{box-shadow:0 0 0 3px rgba(232,87,63,.55)}
+#custom .cbody{overflow-y:auto;padding:6px 20px 10px;flex:1;-webkit-overflow-scrolling:touch}
+#custom .crow{padding:10px 10px;margin:0 -10px;border-radius:12px;outline:none}
+#custom .crow:focus-visible{background:rgba(232,87,63,.1);box-shadow:inset 3px 0 0 #e8573f}
+#custom .clab{font-weight:700;margin-bottom:7px}
+#custom .seg{display:flex;flex-wrap:wrap;gap:4px;background:rgba(20,32,42,.07);border-radius:10px;padding:3px}
+#custom .seg button{border:0;background:transparent;font:700 13px system-ui,sans-serif;color:#14202a;padding:7px 10px;border-radius:8px;cursor:pointer;flex:1 0 auto}
+#custom .seg button.on{background:#e8573f;color:#fff}
+#custom .sw{display:flex;flex-wrap:wrap;gap:7px}
+#custom .sw button{width:28px;height:28px;border-radius:50%;border:2px solid rgba(20,32,42,.18);padding:0;cursor:pointer}
+#custom .sw button.on{border-color:#f2efe6;box-shadow:0 0 0 2.5px #e8573f}
+#custom .btn{border:0;background:#14202a;color:#f2efe6;font:700 13px system-ui,sans-serif;padding:9px 14px;border-radius:10px;cursor:pointer}
+#custom .btn.ghost{background:transparent;color:#14202a;box-shadow:inset 0 0 0 1.5px rgba(20,32,42,.3)}
+#custom .mfoot{display:flex;gap:10px;padding:12px 20px 16px;border-top:1px solid rgba(20,32,42,.12)}
+#custom .chint{position:absolute;right:20px;bottom:calc(18px + env(safe-area-inset-bottom,0px));padding:8px 14px;border-radius:999px;background:rgba(20,32,42,.6);color:#fff;font:600 13px system-ui,sans-serif}
+@media (max-width:699px){
+  #custom .cpanel{left:0;right:0;bottom:0;top:auto;width:auto;height:56vh;border-radius:18px 18px 0 0}
+  #custom .chint{display:none}
+}
 </style>
 </head>
 <body>
 <div id="fps">-- FPS</div>
 <div id="hud"><div id="state"></div><div id="score">Score: 0 | Best Chain: 0</div>
 <div id="help">Tab: settings (pad: Start)<br>
+C: customize your skater and board (pad: Back)<br>
 M: pause / play music<br>
 , and .: previous / next song (pad: LB + d-pad left / right)<br>
 Click to lock the mouse, Esc to free it<br>
@@ -142,11 +173,17 @@ On foot: A sprint, X jump. LB + d-pad: down sets marker, up returns</div>
 <button id="gear" aria-label="Settings" title="Settings (Tab)">⚙</button>
 <div id="np" aria-live="polite"></div>
 <div id="menu" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Settings">
-<div class="mhead"><h2>Settings</h2><button class="btn" data-close>Resume</button></div>
+<div class="mhead"><h2>Settings</h2><div class="hb"><button class="btn ghost" data-custom>Customize</button><button class="btn" data-close>Resume</button></div></div>
 <div class="tabs" role="tablist" tabindex="0"></div>
 <div class="mbody"></div>
 <div class="mfoot"><span class="hint">Tab or Esc to close · arrows / d-pad to change</span><button class="btn ghost" data-defaults>Reset to defaults</button></div>
 </div></div>
+<div id="custom" hidden><div class="cpanel" role="dialog" aria-label="Customize">
+<div class="mhead"><h2>Customize</h2><button class="btn" data-cdone>Done</button></div>
+<div class="ctabs" role="tablist" tabindex="0"></div>
+<div class="cbody"></div>
+<div class="mfoot"><button class="btn ghost" data-crandom>Randomize</button><button class="btn ghost" data-creset>Reset</button></div>
+</div><div class="chint">Drag to turn your skater · C or Esc when you’re done</div></div>
 <div id="touch">
 <div class="side" id="tl"><div class="btns"><button data-b="6">Grab L</button><button data-b="7">Grab R</button><button data-act="reset">Reset</button></div><div class="stick" data-axis="0"><i></i></div></div>
 <div class="side" id="tr"><div class="btns"><button data-b="3">Board</button><button data-act="jump">Jump</button><button data-b="1">Brake</button><button data-b="0">Push</button></div><div class="stick" data-axis="2"><i></i></div></div>
@@ -391,6 +428,102 @@ function group(parent, x=0, y=0, z=0){
   const g = new THREE.Group(); g.position.set(x,y,z); parent.add(g); return g;
 }
 
+// ---- How the skater and board look. They are lit (the park's materials ignore lights; its shading is baked
+// in), so they read as solid, rounded shapes. Styles and colours are saved and set on the Customize screen (C).
+const LOOK_KEY = 'gridskate.look.v1';
+const LOOK_DEFAULT = {skin:'#d9a47c', build:'regular', hair:'short', hairColor:'#3b2a1e', hat:'cap', hatColor:'#14202a',
+  top:'tee', topColor:'#2f5d50', pants:'long', pantsColor:'#2b3547', shoeColor:'#eeeeee', soleColor:'#f4f1ea',
+  deck:'stripe', deckA:'#e8573f', deckB:'#14202a', grip:'#1d1d1d', trucks:'#b8bcc0', wheels:'#f4f0dc'};
+const LOOK = Object.assign({}, LOOK_DEFAULT);
+try {
+  const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || '{}');
+  for (const k in LOOK_DEFAULT) if (typeof saved[k] === 'string') LOOK[k] = saved[k];
+} catch (e) {}
+function saveLook(){ try { localStorage.setItem(LOOK_KEY, JSON.stringify(LOOK)); } catch (e) {} }
+
+// soft sky light from above, warm ground bounce from below, and the sun from the side
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8c7b6b, .78));
+const sun = new THREE.DirectionalLight(0xfff3e0, .62);
+sun.position.set(.5, 1, .35); scene.add(sun);
+const lam = c => new THREE.MeshLambertMaterial({color:c});
+const LM = {skin:lam(LOOK.skin), hair:lam(LOOK.hairColor), hat:lam(LOOK.hatColor), hatDark:lam(LOOK.hatColor),
+  top:lam(LOOK.topColor), topDark:lam(LOOK.topColor), pants:lam(LOOK.pantsColor), belt:lam('#2a2420'),
+  shoe:lam(LOOK.shoeColor), sole:lam(LOOK.soleColor), sock:lam('#f2f2ee'), lace:lam('#f7f7f4'),
+  eye:lam('#17130f'), lip:lam('#9a5a48'),
+  grip:lam(LOOK.grip), wood:lam('#d2a777'), truck:lam(LOOK.trucks), wheel:lam(LOOK.wheels), hub:lam('#4a4a4a'),
+  deckArt:new THREE.MeshLambertMaterial({color:0xffffff})};
+LM.hair.side = THREE.DoubleSide;
+// the graphic on the bottom of the deck, drawn from the chosen design and colours
+const deckCanvas = document.createElement('canvas'); deckCanvas.width = 128; deckCanvas.height = 512;
+LM.deckArt.map = new THREE.CanvasTexture(deckCanvas);
+LM.deckArt.map.userData = Object.assign(LM.deckArt.map.userData || {}, {keep:true});
+function drawDeckArt(){
+  const g = deckCanvas.getContext('2d'), W = 128, H = 512, A = LOOK.deckA, B = LOOK.deckB;
+  g.save(); g.clearRect(0, 0, W, H);
+  const d = LOOK.deck;
+  if (d === 'wood'){
+    g.fillStyle = '#d2a777'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 26; i++){ g.strokeStyle = 'rgba(120,80,40,' + (.08 + (i % 3)*.04) + ')'; g.lineWidth = 1 + (i % 2);
+      g.beginPath(); const x = i*5 + 3; g.moveTo(x, 0); g.bezierCurveTo(x + 6, H*.3, x - 6, H*.7, x + 2, H); g.stroke(); }
+    g.fillStyle = A; g.beginPath(); g.arc(W/2, H/2, 22, 0, 7); g.fill();
+    g.fillStyle = '#d2a777'; g.fillRect(W/2 - 12, H/2 - 3, 24, 6); g.fillRect(W/2 - 3, H/2 - 12, 6, 24);
+  } else if (d === 'solid'){
+    g.fillStyle = A; g.fillRect(0, 0, W, H);
+  } else if (d === 'fade'){
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, A); gr.addColorStop(1, B);
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  } else if (d === 'checker'){
+    g.fillStyle = B; g.fillRect(0, 0, W, H); g.fillStyle = A;
+    for (let y = 0; y < H; y += 32) for (let x = (y/32) % 2 ? 32 : 0; x < W; x += 64) g.fillRect(x, y, 32, 32);
+  } else if (d === 'grid'){
+    g.fillStyle = B; g.fillRect(0, 0, W, H); g.strokeStyle = A; g.globalAlpha = .45; g.lineWidth = 2;
+    for (let x = 16; x < W; x += 24){ g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 8; y < H; y += 24){ g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = A; g.translate(W/2, H/2); g.rotate(Math.PI/4); g.fillRect(-30, -30, 60, 60);
+    g.fillStyle = B; g.fillRect(-16, -16, 32, 32);
+  } else if (d === 'flame'){
+    g.fillStyle = B; g.fillRect(0, 0, W, H); g.fillStyle = A;
+    for (const [x, w, h] of [[10, 34, 230], [40, 40, 300], [78, 36, 250], [104, 30, 190]]){
+      g.beginPath(); g.moveTo(x - w/2, H); g.quadraticCurveTo(x - w, H - h*.55, x, H - h);
+      g.quadraticCurveTo(x + w*.2, H - h*.6, x + w/2, H); g.fill();
+    }
+  } else {   // stripes
+    g.fillStyle = A; g.fillRect(0, 0, W, H); g.fillStyle = B;
+    g.translate(W/2, H/2); g.rotate(-.5);
+    for (const y of [-120, -40, 40, 120]) g.fillRect(-200, y - 14, 400, 28);
+  }
+  g.restore();
+  LM.deckArt.map.needsUpdate = true;
+}
+const LOOKPART = {limb:[]};   // the skater's meshes, by what turns them on or off (filled in when it is built)
+function applyLook(){
+  const darker = (m, c, k) => { m.color.set(c); if (m.color.multiplyScalar) m.color.multiplyScalar(k); };
+  LM.skin.color.set(LOOK.skin); LM.hair.color.set(LOOK.hairColor);
+  LM.hat.color.set(LOOK.hatColor); darker(LM.hatDark, LOOK.hatColor, .8);
+  LM.top.color.set(LOOK.topColor); darker(LM.topDark, LOOK.topColor, .8);
+  LM.pants.color.set(LOOK.pantsColor); LM.shoe.color.set(LOOK.shoeColor); LM.sole.color.set(LOOK.soleColor);
+  LM.grip.color.set(LOOK.grip); LM.truck.color.set(LOOK.trucks); LM.wheel.color.set(LOOK.wheels);
+  drawDeckArt();
+  if (!LOOKPART.ready) return;
+  const show = (k, v) => (LOOKPART[k] || []).forEach(m => m.visible = v);
+  const hat = LOOK.hat !== 'none', hair = LOOK.hair === 'curly' && hat ? 'short' : LOOK.hair;   // curls flatten under a hat
+  show('hair_top', (hair === 'short' || hair === 'long') && !hat);
+  show('hair_back', hair === 'short' || hair === 'long');
+  show('hair_long', hair === 'long');
+  show('hair_buzz', hair === 'buzz' && !hat);
+  show('hair_curly', hair === 'curly');
+  show('hat_cap', LOOK.hat === 'cap' || LOOK.hat === 'backcap');
+  if (LOOKPART.capGroup) LOOKPART.capGroup.rotation.y = LOOK.hat === 'backcap' ? Math.PI : 0;
+  show('hat_beanie', LOOK.hat === 'beanie');
+  show('sleeve_tee', LOOK.top === 'tee'); show('sleeve_long', LOOK.top === 'hoodie'); show('hoodie', LOOK.top === 'hoodie');
+  (LOOKPART.shoulder || []).forEach(m => m.material = LOOK.top === 'tank' ? LM.skin : LM.top);
+  (LOOKPART.elbow || []).forEach(m => m.material = LOOK.top === 'hoodie' ? LM.top : LM.skin);
+  show('pants_long', LOOK.pants === 'long'); show('pants_shorts', LOOK.pants === 'shorts'); show('sock', LOOK.pants === 'shorts');
+  const k = {slim:.9, regular:1, broad:1.12}[LOOK.build] || 1;
+  for (const m of LOOKPART.limb){ m.scale.x = m.userData.sx*k; m.scale.z = m.userData.sz*k; }
+  for (const m of LOOKPART.trunk || []){ m.scale.x = m.userData.sx*k; m.scale.z = m.userData.sz*k; }
+}
+
 // Board (nose points +Z)
 const board = group(scene);
 const deck = group(board, 0,.07,0); // flips rotate around this point
@@ -408,41 +541,122 @@ function deckGeo(){
   g.computeVertexNormals();
   return g;
 }
-const wood = mat(0xcaa070);
-const deckMesh = new THREE.Mesh(deckGeo(), [wood, wood, mat(0x1d1d1d), mat(0xe8573f), wood, wood]);
+const deckMesh = new THREE.Mesh(deckGeo(), [LM.wood, LM.wood, LM.grip, LM.deckArt, LM.wood, LM.wood]);
 deckMesh.position.y = .1; parts.add(deckMesh); // black grip on top, graphic underneath
 const wheels = [];
-const wheelGeo = new THREE.CylinderGeometry(.037,.037,.05,14).rotateZ(Math.PI/2);
+const wheelGeo = new THREE.CylinderGeometry(.037,.037,.05,18).rotateZ(Math.PI/2);
+const hubGeo = new THREE.BoxGeometry(.052,.05,.012);
 for (const z of [-.27,.27]){
-  box(parts, .2,.025,.05, 0xbbbbbb, 0,.07,z);
+  // truck: baseplate under the deck, kingpin block, hanger and axle
+  for (const [geo, y] of [[new THREE.BoxGeometry(.055,.012,.085), .079], [new THREE.CylinderGeometry(.018,.026,.04,10), .058],
+                          [new THREE.BoxGeometry(.17,.024,.03), .043], [new THREE.CylinderGeometry(.006,.006,.25,8).rotateZ(Math.PI/2), .037]]){
+    const m = new THREE.Mesh(geo, LM.truck); m.position.set(0, y, z); parts.add(m);
+  }
   for (const x of [-.11,.11]){
-    const w = new THREE.Mesh(wheelGeo, mat(0xf4f0dc));
+    const w = new THREE.Mesh(wheelGeo, LM.wheel);
     w.position.set(x,.037,z); parts.add(w); wheels.push(w);
-    box(w, .052,.05,.012, 0x555555, 0,0,0); // hub stripe shows the spin
+    w.add(new THREE.Mesh(hubGeo, LM.hub)); // hub stripe shows the spin
   }
 }
 
-// Skater (faces +Z)
+// Skater (faces +Z). The joints sit exactly where they always have (the arm reach and the ragdoll rely on
+// them); the shapes on them are rounded and lit, and which ones show depends on the chosen styles.
 const rider = group(scene);
 const hips = group(rider, 0,.85,0); // drops when the knees bend
 const body = group(hips, 0,0,0);
-box(body, .42,.55,.24, 0x2f5d50, 0,.3,0);
-box(body, .26,.26,.26, 0xd9a47c, 0,.74,0);
-box(body, .28,.09,.3, 0x1c2733, 0,.918,.02);
-// hip/shoulder -> knee/elbow -> foot/hand; each limb has .knee and .end
-function limb(parent, x, y, upper, lower, color, shoe){
-  const g = group(parent, x,y,0);
-  box(g, .13,upper,.15, color, 0,-upper/2,0);
-  g.knee = group(g, 0,-upper,0);
-  box(g.knee, .12,lower,.14, color, 0,-lower/2,0);
-  g.end = group(g.knee, 0,-lower,0);
-  if (shoe) box(g.end, .15,.09,.27, 0xeeeeee, 0,.045,.05);
+function part(keys, m){ for (const k of [].concat(keys)) (LOOKPART[k] = LOOKPART[k] || []).push(m); return m; }
+function mesh(parent, geo, m, x=0, y=0, z=0, sx=1, sy=1, sz=1){
+  const o = new THREE.Mesh(geo, m); o.position.set(x,y,z); o.scale.set(sx,sy,sz); parent.add(o); return o;
+}
+const sph = (r, w=16, h=12) => new THREE.SphereGeometry(r, w, h);
+const cap = (r, frac, w=22, h=10) => new THREE.SphereGeometry(r, w, h, 0, Math.PI*2, 0, Math.PI*frac);   // the top of a sphere
+const tube = (rt, rb, len, n=14) => new THREE.CylinderGeometry(rt, rb, len, n);
+// pieces that get wider or narrower with the chosen build
+function sized(o, list = 'limb'){ o.userData.sx = o.scale.x; o.userData.sz = o.scale.z; (LOOKPART[list] = LOOKPART[list] || []).push(o); return o; }
+
+// hips and torso: a shirt shaped on a lathe, flattened front to back
+const pelvis = sized(mesh(hips, tube(.158,.166,.17,20), LM.pants, 0,-.04,0, 1,1,.68), 'trunk');
+sized(mesh(hips, tube(.163,.163,.032,20), LM.belt, 0,.035,0, 1,1,.68), 'trunk');
+const torsoShape = new THREE.LatheGeometry([[0,0],[.152,0],[.162,.06],[.17,.18],[.19,.32],[.207,.41],[.217,.47],[.195,.515],[.13,.552],[.055,.572],[0,.576]]
+  .map(([r, y]) => new THREE.Vector2(r, y)), 24);
+const torso = sized(mesh(body, torsoShape, LM.top, 0,.02,0, 1,1,.62), 'trunk');
+// hoodie: hood bunched behind the neck, front pocket, drawstrings
+part('hoodie', sized(mesh(body, sph(.11,16,10), LM.top, 0,.535,-.095, 1.3,.62,.78), 'trunk'));
+part('hoodie', mesh(body, new THREE.BoxGeometry(.21,.1,.03), LM.topDark, 0,.16,.104));
+for (const x of [-.035, .035]) part('hoodie', mesh(body, tube(.005,.005,.13,6), LM.lace, x,.45,.122));
+mesh(body, tube(.05,.056,.13), LM.skin, 0,.6,0);   // neck
+
+// head: skull and face, ears, eyes, brows, nose, mouth
+const head = group(body, 0,.74,0);
+mesh(head, sph(.118,24,18), LM.skin, 0,0,0, .9,1.06,.98);
+for (const x of [-.104, .104]) mesh(head, sph(.03,10,8), LM.skin, x,-.005,-.004, .45,1,.8);
+for (const x of [-.04, .04]){
+  mesh(head, sph(.0135,8,6), LM.eye, x,.008,.104);
+  part('brow', mesh(head, new THREE.BoxGeometry(.036,.008,.01), LM.hair, x,.04,.103));
+}
+mesh(head, sph(.02,10,8), LM.skin, 0,-.018,.111, .8,1.05,1);
+mesh(head, new THREE.BoxGeometry(.042,.007,.01), LM.lip, 0,-.056,.102);
+// hair styles
+part('hair_top', mesh(head, cap(.124,.5), LM.hair, 0,.012,-.006, .93,1,1));
+part('hair_back', mesh(head, cap(.122,.43), LM.hair, 0,-.004,-.012, .93,1,1)).rotation.x = -Math.PI/2;
+part('hair_long', mesh(head, new THREE.CylinderGeometry(.112,.13,.27,20,1,true,Math.PI*.5,Math.PI), LM.hair, 0,-.115,-.004, .95,1,.95));
+part('hair_buzz', mesh(head, cap(.1205,.48), LM.hair, 0,.006,-.004, .92,1,.99));
+part('hair_buzz', mesh(head, cap(.1195,.42), LM.hair, 0,-.004,-.01, .92,1,.99)).rotation.x = -Math.PI/2;
+part('hair_curly', mesh(head, cap(.126,.56), LM.hair, 0,.008,-.004, .94,1.02,1));
+for (let i = 0, n = 34; i < n; i++){   // curls: little balls spread over the top and back, keeping the face clear
+  const t = (i + .5)/n, y = 1 - t*1.25, r = Math.sqrt(Math.max(0, 1 - y*y)), a = i*2.39996;
+  const x = Math.cos(a)*r, z = Math.sin(a)*r;
+  if (z > .25 && y < .55) continue;
+  part('hair_curly', mesh(head, sph(.04,8,6), LM.hair, x*.122, y*.132 + .014, z*.128 - .006));
+}
+// headwear: a cap (turned round for the backwards cap) and a beanie
+const capGroup = LOOKPART.capGroup = group(head, 0,0,0);
+part('hat_cap', mesh(capGroup, cap(.132,.5), LM.hat, 0,.018,-.004, .95,.88,1));
+part('hat_cap', mesh(capGroup, new THREE.CylinderGeometry(.105,.105,.012,22,1,false,-Math.PI/2,Math.PI), LM.hat, 0,.026,.068, 1,1,.92));
+part('hat_cap', mesh(capGroup, sph(.012,8,6), LM.hatDark, 0,.134,-.004));
+part('hat_beanie', mesh(head, cap(.134,.56), LM.hat, 0,.004,-.004, .96,1.22,1.02));
+part('hat_beanie', mesh(head, new THREE.CylinderGeometry(.138,.138,.056,24,1,true), LM.hatDark, 0,.012,-.004, .96,1,1.02));
+part('hat_beanie', mesh(head, sph(.03,10,8), LM.hat, 0,.172,-.004));
+
+// hip/shoulder -> knee/elbow -> foot/hand; each limb has .knee and .end (same lengths as always)
+function arm(x){
+  const g = group(body, x,.54,0);
+  part('shoulder', mesh(g, sph(.063,14,10), LM.top));
+  sized(mesh(g, tube(.05,.045,.3), LM.skin, 0,-.15,0));                                    // bare upper arm
+  part('sleeve_tee', sized(mesh(g, tube(.067,.061,.17), LM.top, 0,-.075,0)));              // T-shirt sleeve
+  part('sleeve_long', sized(mesh(g, tube(.065,.057,.3), LM.top, 0,-.15,0)));               // hoodie sleeve
+  g.knee = group(g, 0,-.3,0);
+  part('elbow', mesh(g.knee, sph(.049,12,8), LM.skin));
+  sized(mesh(g.knee, tube(.045,.036,.3), LM.skin, 0,-.15,0));                              // forearm
+  part('sleeve_long', sized(mesh(g.knee, tube(.057,.049,.26), LM.top, 0,-.13,0)));
+  part('sleeve_long', mesh(g.knee, tube(.051,.051,.032), LM.topDark, 0,-.26,0));           // cuff
+  g.end = group(g.knee, 0,-.3,0);
+  mesh(g.end, sph(.042,12,10), LM.skin, 0,-.04,0, .6,1.08,.92);                           // hand
+  mesh(g.end, sph(.016,8,6), LM.skin, 0,-.025,.032, 1,1.7,1);                              // thumb
   return g;
 }
-const legL = limb(hips, .13,0, .42,.43, 0x2b3547, true);
-const legR = limb(hips, -.13,0, .42,.43, 0x2b3547, true);
-const armL = limb(body, .28,.54, .3,.3, 0xd9a47c);
-const armR = limb(body, -.28,.54, .3,.3, 0xd9a47c);
+function leg(x){
+  const g = group(hips, x,0,0);
+  sized(mesh(g, tube(.062,.052,.42), LM.skin, 0,-.21,0));                                   // bare thigh
+  part('pants_long', sized(mesh(g, tube(.088,.072,.43), LM.pants, 0,-.205,0)));
+  part('pants_shorts', sized(mesh(g, tube(.093,.085,.27), LM.pants, 0,-.12,0)));
+  g.knee = group(g, 0,-.42,0);
+  mesh(g.knee, sph(.053,12,8), LM.skin);                                                  // bare knee
+  part('pants_long', sized(mesh(g.knee, sph(.072,12,8), LM.pants)));                      // knee of long pants
+  sized(mesh(g.knee, tube(.05,.042,.43), LM.skin, 0,-.215,0));                              // bare shin
+  part('pants_long', sized(mesh(g.knee, tube(.069,.061,.43), LM.pants, 0,-.215,0)));
+  part('sock', mesh(g.knee, tube(.047,.046,.1,10), LM.sock, 0,-.385,0));
+  g.end = group(g.knee, 0,-.43,0);
+  // shoe: flat sole, rounded upper, ankle collar and laces
+  mesh(g.end, new THREE.BoxGeometry(.112,.026,.285), LM.sole, 0,.013,.05);
+  mesh(g.end, sph(.1,18,12), LM.shoe, 0,.05,.052, .55,.45,1.36);
+  mesh(g.end, tube(.048,.053,.06), LM.shoe, 0,.086,-.016);
+  mesh(g.end, new THREE.BoxGeometry(.034,.006,.075), LM.lace, 0,.091,.086).rotation.x = -.35;
+  return g;
+}
+const legL = leg(.13), legR = leg(-.13);
+const armL = arm(.28), armR = arm(-.28);
+LOOKPART.ready = true; applyLook();
 
 // ---- Ramps: each has a height profile along its own forward axis ----
 const R = 2.5, QH = 2, QU = Math.sqrt(R*R - (R-QH)**2);
@@ -888,13 +1102,14 @@ let lockFailed = !view.requestPointerLock;
 document.addEventListener('pointerlockerror', () => lockFailed = true);
 view.addEventListener('click', () => {
   focus();
+  if (customOpen) return;   // dragging the skater round, not locking the mouse
   if (document.body.classList.contains('touch')) return;
   if (!view.requestPointerLock || document.pointerLockElement === view) return;
   const request = view.requestPointerLock();
   if (request) request.catch(e => { if (e.name !== 'SecurityError' || !document.hasFocus()) lockFailed = true; });
 });
 document.addEventListener('mousemove', e => {
-  if (menuOpen || (document.pointerLockElement !== view && !lockFailed)) return;
+  if (menuOpen || customOpen || (document.pointerLockElement !== view && !lockFailed)) return;
   cam.yaw -= e.movementX * .006*SET.sens;
   cam.pitch = Math.max(.05, Math.min(1.3, cam.pitch + e.movementY * .004*SET.sens*(SET.invertY ? -1 : 1)));
 });
@@ -943,8 +1158,14 @@ const LINKS = [['neck','hip',.55],['head','neck',.3],['head','hip',.85],['neck',
 const SEGS = [['hip','neck',.4,.24,0x2f5d50],['neck','eL',.13,.14,0xd9a47c],['eL','hL',.12,.13,0xd9a47c],
   ['neck','eR',.13,.14,0xd9a47c],['eR','hR',.12,.13,0xd9a47c],['hip','kL',.15,.15,0x2b3547],
   ['kL','fL',.13,.14,0x2b3547],['hip','kR',.15,.15,0x2b3547],['kR','fR',.13,.14,0x2b3547],['head','head',.26,.26,0xd9a47c]];
-const ragParts = SEGS.map(() => { const m = new THREE.Mesh(unitBox, mat(0xffffff)); m.visible = false; scene.add(m); return m; });
-ragParts.forEach((m,i) => m.material = mat(SEGS[i][4]));
+const unitTube = new THREE.CylinderGeometry(.5,.5,1,12), unitBall = new THREE.SphereGeometry(.5,18,14);
+const ragParts = SEGS.map(([a, b]) => { const m = new THREE.Mesh(a === b ? unitBall : unitTube, LM.skin); m.visible = false; scene.add(m); return m; });
+const ragHair = new THREE.Mesh(new THREE.SphereGeometry(.53,18,8,0,Math.PI*2,0,Math.PI*.5), LM.hair); ragParts[9].add(ragHair);
+function ragLook(){ // the ragdoll wears what the skater wears
+  const sleeve = LOOK.top === 'tank' ? LM.skin : LM.top, fore = LOOK.top === 'hoodie' ? LM.top : LM.skin, shin = LOOK.pants === 'long' ? LM.pants : LM.skin;
+  [LM.top, sleeve, fore, sleeve, fore, LM.pants, shin, LM.pants, shin, LM.skin].forEach((m, i) => ragParts[i].material = m);
+  ragHair.material = LOOK.hat !== 'none' ? LM.hat : LM.hair; ragHair.visible = LOOK.hat !== 'none' || LOOK.hair !== 'none';
+}
 let ragP = null, boardV = null, boardSpin = 0;
 function hideRag(){ ragParts.forEach(m => m.visible = false); rider.visible = true; ragP = null; }
 function startRagdoll(scale = .9){
@@ -962,7 +1183,7 @@ function startRagdoll(scale = .9){
     return {p:at[k], o:at[k].clone().addScaledVector(v, -.016).add(jitter)};
   });
   boardV = v.clone(); boardV.y = 2; boardSpin = 7;
-  rider.visible = false; ragParts.forEach(m => m.visible = true);
+  ragLook(); rider.visible = false; ragParts.forEach(m => m.visible = true);
   Object.assign(s, {rag:{t:0}, on:false, speed:0, trick:null, spin:0, spinV:0, slide:0, air:false, grab:null, pending:null});
   failCombo('Bailed! Press E to get up.');
 }
@@ -1058,7 +1279,8 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-const PUSH_TIME = .75, MAX_SPEED = 9, AIR_SPIN = 6.2;   // top air spin speed, radians a second
+const PUSH_TIME = .75, AIR_SPIN = 6.2;   // top air spin speed, radians a second
+let MAX_SPEED = 9, PUSH_POWER = 5.5, PUSH_CAP = Infinity;
 const lerp = (a,b,t) => a + (b-a)*t;
 const ease = (rate,dt) => 1 - Math.exp(-rate*dt);
 
@@ -1274,7 +1496,7 @@ function update(dt){
     if (up && !down && !sliding && s.push < 0 && Math.abs(d) < .3) s.push = 0;
     if (s.push >= 0){
       s.push += dt / PUSH_TIME;
-      if (s.push > .25 && s.push < .7) s.speed += 5.5 * dt * Math.max(0, 1 - s.speed/MAX_SPEED);
+      if (s.push > .25 && s.push < .7) s.speed = Math.max(s.speed, Math.min(PUSH_CAP, s.speed + PUSH_POWER * dt * Math.max(0, 1 - s.speed/MAX_SPEED)));
       if (s.push >= 1) s.push = -1;
     }
     s.speed -= 9*d/len*dt; // gravity on slopes
@@ -2081,6 +2303,7 @@ function menuActivate(){
 menuEl.addEventListener('click', e => {
   if (e.target === menuEl) closeMenu(false);
   else if (e.target.closest('[data-close]')) closeMenu(true);
+  else if (e.target.closest('[data-custom]')) openCustom();
   else if (e.target.closest('[data-defaults]')){
     Object.assign(SET, SETTINGS_DEFAULT); saveSettings(); for (const k in SET) applySetting(k); renderMenu(); tabsEl.focus();
   }
@@ -2089,11 +2312,13 @@ document.getElementById('gear').addEventListener('click', e => { e.stopPropagati
 // Tab opens and closes; while open, keys run the menu and never reach the game
 addEventListener('keydown', e => {
   if (e.code !== 'KeyM') audioStart();   // M starts the music itself, so the first press does not also pause it
+  if (customOpen){ customKey(e); return; }
   if (e.code === 'Tab'){ e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) menuOpen ? closeMenu(true) : openMenu(); return; }
   if (!menuOpen){
     if (!e.repeat && e.code === 'KeyM') togglePause();
     else if (!e.repeat && e.code === 'Comma') prevSong();
     else if (!e.repeat && e.code === 'Period'){ audioStart(); nextSong(1); }
+    else if (!e.repeat && e.code === 'KeyC') openCustom();
     return;
   }
   e.stopImmediatePropagation();
@@ -2113,6 +2338,8 @@ function menuPadPoll(now){
   if (!g){ menuPadPrev = []; return false; }
   const held = g.buttons.map(b => b.pressed), hit = i => held[i] && !menuPadPrev[i];
   let closed = false;
+  if (customOpen){ closed = customPad(held, hit, g, now); if (closed) pad.prev = held.slice(); menuPadPrev = held; return closed; }
+  if (!menuOpen && hit(8)){ openCustom(); menuPadPrev = held; return false; }
   if (hit(9)){ if (menuOpen){ closeMenu(false); closed = true; } else { audioStart(); openMenu(); } }
   else if (!menuOpen && held[4] && hit(14)) prevSong();
   else if (!menuOpen && held[4] && hit(15)){ audioStart(); nextSong(1); }
@@ -2132,10 +2359,212 @@ function menuPadPoll(now){
 }
 for (const k in SET) applySetting(k);
 
+// ---- Customize screen: C (pad: Back, or Customize in the menu). Your skater and board, live, with a camera
+// that circles them; drag to turn them round. Choices are saved. ----
+const SWATCH = {
+  skin:['#f3d5bd','#e6b896','#d9a47c','#c68863','#a0663f','#7a4a2c','#553321','#3b2418'],
+  hair:['#17110c','#3b2a1e','#6d4a2c','#a8774a','#e0c08a','#9a3b22','#c9c9c9','#2f6fd6','#e86aa6','#3a8f4f'],
+  cloth:['#14202a','#f2efe6','#2f5d50','#e8573f','#2f6fd6','#f2c230','#7a3fb0','#8a8f96','#c23b3b','#3a8f4f','#6b4a32','#e86aa6'],
+  bottoms:['#2b3547','#3b5f8f','#6f8fb5','#1d1d1d','#8a8f96','#c8b48a','#4d5a3a','#6b4a32','#f2efe6','#c23b3b'],
+  shoe:['#eeeeee','#14202a','#e8573f','#2f6fd6','#f2c230','#7a3fb0','#8a4a2c','#3a8f4f','#c23b3b'],
+  sole:['#f4f1ea','#14202a','#c9a46a','#e8573f'],
+  grip:['#1d1d1d','#5a5f66','#d2a777','#c23b3b','#2f6fd6','#3a8f4f','#7a3fb0'],
+  trucks:['#b8bcc0','#2a2d31','#d4a73a','#c23b3b','#2f6fd6','#f2efe6'],
+  wheels:['#f4f0dc','#ffffff','#1d1d1d','#e8573f','#2f6fd6','#f2c230','#3a8f4f','#e86aa6','#7a3fb0'],
+};
+const CUSTOM = {
+  Skater: [
+    {k:'skin', label:'Skin', swatch:SWATCH.skin},
+    {k:'build', label:'Build', choice:[['slim', 'Slim'], ['regular', 'Regular'], ['broad', 'Broad']]},
+    {k:'hair', label:'Hair', choice:[['short', 'Short'], ['buzz', 'Buzz'], ['long', 'Long'], ['curly', 'Curly'], ['none', 'None']]},
+    {k:'hairColor', label:'Hair color', swatch:SWATCH.hair},
+    {k:'hat', label:'Headwear', choice:[['none', 'None'], ['cap', 'Cap'], ['backcap', 'Backwards'], ['beanie', 'Beanie']]},
+    {k:'hatColor', label:'Headwear color', swatch:SWATCH.cloth},
+    {k:'top', label:'Top', choice:[['tee', 'T-shirt'], ['hoodie', 'Hoodie'], ['tank', 'Tank']]},
+    {k:'topColor', label:'Top color', swatch:SWATCH.cloth},
+    {k:'pants', label:'Bottoms', choice:[['long', 'Pants'], ['shorts', 'Shorts']]},
+    {k:'pantsColor', label:'Bottoms color', swatch:SWATCH.bottoms},
+    {k:'shoeColor', label:'Shoes', swatch:SWATCH.shoe},
+    {k:'soleColor', label:'Soles', swatch:SWATCH.sole},
+  ],
+  Board: [
+    {k:'deck', label:'Deck graphic', choice:[['stripe', 'Stripes'], ['grid', 'Grid'], ['fade', 'Fade'], ['checker', 'Checker'], ['flame', 'Flames'], ['solid', 'Solid'], ['wood', 'Wood']]},
+    {k:'deckA', label:'Graphic color', swatch:SWATCH.cloth},
+    {k:'deckB', label:'Second color', swatch:SWATCH.cloth},
+    {k:'grip', label:'Grip tape', swatch:SWATCH.grip},
+    {k:'trucks', label:'Trucks', swatch:SWATCH.trucks},
+    {k:'wheels', label:'Wheels', swatch:SWATCH.wheels},
+  ],
+};
+// saved values that are no longer an option go back to the default
+for (const tab in CUSTOM) for (const o of CUSTOM[tab]){
+  if (o.choice && !o.choice.some(c => c[0] === LOOK[o.k])) LOOK[o.k] = LOOK_DEFAULT[o.k];
+  if (o.swatch && !/^#[0-9a-f]{6}$/i.test(LOOK[o.k])) LOOK[o.k] = LOOK_DEFAULT[o.k];
+}
+applyLook();
+
+const custEl = document.getElementById('custom'), cTabs = custEl.querySelector('.ctabs'), cBody = custEl.querySelector('.cbody');
+let customOpen = false, custTab = 'Skater', custYaw = .5, custDrag = null, custIdle = 0, custLast = 0;
+function setLook(k, v){ LOOK[k] = v; saveLook(); applyLook(); }
+const sameColor = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+function renderCustom(){
+  cTabs.innerHTML = '';
+  for (const name in CUSTOM){
+    const b = document.createElement('button'); b.textContent = name; b.className = name === custTab ? 'on' : ''; b.tabIndex = -1;
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', name === custTab);
+    b.onclick = () => { custTab = name; renderCustom(); cTabs.focus(); };
+    cTabs.appendChild(b);
+  }
+  cBody.innerHTML = ''; cBody.scrollTop = 0;
+  for (const o of CUSTOM[custTab]){
+    const row = document.createElement('div'); row.className = 'crow'; row.tabIndex = 0; row.opt = o;
+    row.innerHTML = '<div class="clab">' + o.label + '</div><div class="cctl"></div>';
+    const ctl = row.querySelector('.cctl');
+    if (o.choice){
+      const seg = document.createElement('div'); seg.className = 'seg';
+      for (const [v, t] of o.choice){
+        const b = document.createElement('button'); b.textContent = t; b.tabIndex = -1; b.className = LOOK[o.k] === v ? 'on' : '';
+        b.onclick = () => { setLook(o.k, v); refreshCRow(row); row.focus(); };
+        seg.appendChild(b);
+      }
+      ctl.appendChild(seg);
+    } else {
+      const sw = document.createElement('div'); sw.className = 'sw';
+      for (const c of o.swatch){
+        const b = document.createElement('button'); b.tabIndex = -1; b.style.background = c; b.setAttribute('aria-label', o.label + ' ' + c);
+        b.className = sameColor(LOOK[o.k], c) ? 'on' : '';
+        b.onclick = () => { setLook(o.k, c); refreshCRow(row); row.focus(); };
+        sw.appendChild(b);
+      }
+      ctl.appendChild(sw);
+    }
+    cBody.appendChild(row);
+  }
+}
+function refreshCRow(row){
+  const o = row.opt;
+  if (o.choice) row.querySelectorAll('.seg button').forEach((b, i) => b.className = LOOK[o.k] === o.choice[i][0] ? 'on' : '');
+  else row.querySelectorAll('.sw button').forEach((b, i) => b.className = sameColor(LOOK[o.k], o.swatch[i]) ? 'on' : '');
+}
+function openCustom(){
+  if (customOpen) return;
+  if (menuOpen) closeMenu(false);
+  if (s && s.rag) recover();               // get back up so there is someone to dress
+  customOpen = true; custLast = 0; custIdle = 0;
+  if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+  for (const k in keys) keys[k] = false;
+  document.body.classList.add('customizing'); custEl.hidden = false; renderCustom(); cTabs.focus();
+}
+function closeCustom(){
+  if (!customOpen) return;
+  customOpen = false; custEl.hidden = true; document.body.classList.remove('customizing');
+  if (camera.clearViewOffset) camera.clearViewOffset();
+  if (document.activeElement && custEl.contains(document.activeElement)) document.activeElement.blur();
+}
+const custC = new THREE.Vector3(), custF = new THREE.Vector3();
+function customFrame(now){
+  const dt = custLast ? Math.min(.05, Math.max(0, (now - custLast)/1000)) : 1/60; custLast = now;
+  pose(dt); updateShadow();
+  if (!custDrag){ custIdle += dt; if (custIdle > 2.5) custYaw += dt*.3; }   // slow turntable once you stop dragging
+  rider.updateMatrixWorld(true); hips.getWorldPosition(custC);
+  custF.set(0, 0, 1).applyQuaternion(rider.quaternion); custF.y = 0;
+  if (custF.lengthSq() < 1e-6) custF.set(0, 0, 1); custF.normalize();
+  const narrow = innerWidth < 700, dist = narrow ? 4.5 : 2.5, a = Math.atan2(custF.x, custF.z) + custYaw, ty = custC.y - .1;
+  camera.position.set(custC.x + Math.sin(a)*dist, ty + .35, custC.z + Math.cos(a)*dist);
+  camera.lookAt(custC.x, ty, custC.z);
+  // keep the skater in the open part of the screen, beside the panel (above it on a phone)
+  if (camera.setViewOffset){
+    const W = innerWidth, H = innerHeight;
+    if (narrow) camera.setViewOffset(W, H, 0, H*.27, W, H); else camera.setViewOffset(W, H, -Math.min(420, W*.42)/2, 0, W, H);
+  }
+  window.__custCam = {eye:camera.position.toArray ? camera.position.toArray() : [camera.position.x, camera.position.y, camera.position.z], target:[custC.x, ty, custC.z], narrow};
+  renderer.render(scene, camera);
+}
+view.addEventListener('pointerdown', e => { if (customOpen){ custDrag = {x:e.clientX, yaw:custYaw}; custIdle = 0; } });
+addEventListener('pointermove', e => { if (customOpen && custDrag) custYaw = custDrag.yaw - (e.clientX - custDrag.x)*.01; });
+addEventListener('pointerup', () => { custDrag = null; custIdle = 0; });
+function custItems(){ return [cTabs, ...cBody.querySelectorAll('.crow')]; }
+function custNav(dir){
+  const items = custItems(), cur = items.indexOf(document.activeElement);
+  const next = items[Math.max(0, Math.min(items.length - 1, cur < 0 ? 0 : cur + dir))];
+  next.focus(); next.scrollIntoView({block:'nearest'});
+}
+function custAdjust(dir){
+  const el = document.activeElement;
+  if (el === cTabs || !el || !el.opt){ const names = Object.keys(CUSTOM); custTab = names[(names.indexOf(custTab) + dir + names.length) % names.length]; renderCustom(); cTabs.focus(); return; }
+  const o = el.opt, list = o.choice ? o.choice.map(c => c[0]) : o.swatch;
+  const i = list.findIndex(v => o.choice ? v === LOOK[o.k] : sameColor(v, LOOK[o.k]));
+  setLook(o.k, list[(i + dir + list.length) % list.length]); refreshCRow(el);
+}
+function customKey(e){
+  e.stopImmediatePropagation();
+  const k = e.code;
+  if (k === 'Escape' || k === 'Tab' || k === 'KeyC'){ e.preventDefault(); if (!e.repeat) closeCustom(); return; }
+  if (k === 'ArrowUp' || k === 'KeyW'){ e.preventDefault(); custNav(-1); }
+  else if (k === 'ArrowDown' || k === 'KeyS'){ e.preventDefault(); custNav(1); }
+  else if (k === 'ArrowLeft' || k === 'KeyA'){ e.preventDefault(); custAdjust(-1); }
+  else if (k === 'ArrowRight' || k === 'KeyD'){ e.preventDefault(); custAdjust(1); }
+  else if (k === 'KeyQ' || k === 'KeyE'){ custYaw += k === 'KeyQ' ? -.4 : .4; custIdle = 0; }
+}
+// controller: d-pad or left stick moves and changes, right stick turns the skater, B / Back / Start close
+let custStickAt = 0;
+function customPad(held, hit, g, now){
+  if (hit(1) || hit(8) || hit(9)){ closeCustom(); return true; }
+  const ly = g.axes[1] || 0, lx = g.axes[0] || 0, stick = Math.abs(ly) > .6 || Math.abs(lx) > .6;
+  const repeat = stick && now > custStickAt; if (repeat) custStickAt = now + 220; if (!stick) custStickAt = 0;
+  if (hit(12) || (repeat && ly < -.6)) custNav(-1);
+  else if (hit(13) || (repeat && ly > .6)) custNav(1);
+  else if (hit(14) || (repeat && lx < -.6)) custAdjust(-1);
+  else if (hit(15) || (repeat && lx > .6)) custAdjust(1);
+  const rx = g.axes[2] || 0; if (Math.abs(rx) > .2){ custYaw += rx*.05; custIdle = 0; }
+  return false;
+}
+function randomLook(){
+  for (const tab in CUSTOM) for (const o of CUSTOM[tab]){
+    const list = o.choice ? o.choice.map(c => c[0]) : o.swatch;
+    LOOK[o.k] = list[Math.floor(Math.random()*list.length)];
+  }
+  saveLook(); applyLook(); renderCustom(); cTabs.focus();
+}
+custEl.addEventListener('click', e => {
+  if (e.target.closest('[data-cdone]')) closeCustom();
+  else if (e.target.closest('[data-crandom]')) randomLook();
+  else if (e.target.closest('[data-creset]')){ Object.assign(LOOK, LOOK_DEFAULT); saveLook(); applyLook(); renderCustom(); cTabs.focus(); }
+});
+
+// ---- ↑ ↑ ↓ ↓ ← → ← → B A (pad: d-pad, then B, A) ----
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
+let konamiAt = 0, speedGlitch = false;
+function konamiStep(code){
+  if (code === KONAMI[konamiAt]) konamiAt++;
+  else konamiAt = code === 'ArrowUp' ? (konamiAt >= 2 ? 2 : 1) : 0;   // an extra ↑ at the start still counts
+  if (konamiAt === KONAMI.length){ konamiAt = 0; toggleSpeedGlitch(); }
+}
+function toggleSpeedGlitch(){
+  speedGlitch = !speedGlitch;
+  MAX_SPEED = speedGlitch ? 34 : 9;          // pushing builds speed fast...
+  PUSH_POWER = speedGlitch ? 18 : 5.5;
+  PUSH_CAP = speedGlitch ? 26.82 : Infinity; // ...up to 60 mph
+  say(speedGlitch ? 'SPEED GLITCH: 60 MPH' : 'Speed glitch off');
+}
+addEventListener('keydown', e => { if (!e.repeat && !menuOpen && !customOpen) konamiStep(e.code); });
+const KONAMI_PAD = {12:'ArrowUp', 13:'ArrowDown', 14:'ArrowLeft', 15:'ArrowRight', 1:'KeyB', 0:'KeyA'};
+let konamiPrev = [];
+function konamiPad(){
+  if (menuOpen || customOpen) return;
+  let g = null;
+  try { g = [...navigator.getGamepads()].find(p => p && p.connected); } catch (e) {}
+  if (!g){ konamiPrev = []; return; }
+  const held = g.buttons.map(b => b.pressed);
+  for (const i in KONAMI_PAD) if (held[i] && !konamiPrev[i]) konamiStep(KONAMI_PAD[i]);
+  konamiPrev = held;
+}
+
 renderer.setAnimationLoop(now => {
-  const padClosed = menuPadPoll(now);
+  const padClosed = menuPadPoll(now); konamiPad();
   if (mapLoading){ last = now; return; }
   if (!settingsMapDone){ settingsMapDone = true; applyTextures(); }   // the park's textures exist now
+  if (customOpen){ last = now; frames = 0; fpsStart = now; customFrame(now); updateAudio(); return; }   // paused, dressing up
   if (SET.fps && !menuOpen){ if (now < nextFrameDue - 1) return; nextFrameDue = Math.max(nextFrameDue + 1000/SET.fps, now); }
   if (menuOpen || padClosed){ // paused: keep drawing the frozen scene behind the menu
     last = now; frames = 0; fpsStart = now; renderer.render(scene, camera); updateAudio(); tickPlayer(); return;
