@@ -927,7 +927,7 @@ function takeOff(vy, popped){
     s.stance = (s.stance + Math.abs(turned)) % (2*Math.PI); body.userData.yaw += turned;
     spin = s.spin - turned;
   }
-  Object.assign(s, {air:true, vy, popped, t:0, spin, offRail, tilt:0, push:-1, done:[], trick:null, nollie:false, grind:null, spinReady:popped && !offRail, grab:null, plant:null});
+  Object.assign(s, {air:true, vy, popped, t:0, spin, spinV:0, offRail, tilt:0, push:-1, done:[], trick:null, nollie:false, grind:null, spinReady:popped && !offRail, grab:null, plant:null});
 }
 function ollie(){
   const g = ground(s.x, s.z), d = g.gx*Math.sin(s.h) + g.gz*Math.cos(s.h);
@@ -963,7 +963,7 @@ function startRagdoll(scale = .9){
   });
   boardV = v.clone(); boardV.y = 2; boardSpin = 7;
   rider.visible = false; ragParts.forEach(m => m.visible = true);
-  Object.assign(s, {rag:{t:0}, on:false, speed:0, trick:null, spin:0, slide:0, air:false, grab:null, pending:null});
+  Object.assign(s, {rag:{t:0}, on:false, speed:0, trick:null, spin:0, spinV:0, slide:0, air:false, grab:null, pending:null});
   failCombo('Bailed! Press E to get up.');
 }
 const segDir = new THREE.Vector3();
@@ -1039,7 +1039,7 @@ function land(g = ground(s.x, s.z)){
   s.landKick = .6;
   s.stance = (s.stance + Math.abs(half)*Math.PI) % (2*Math.PI);
   body.userData.yaw += half*Math.PI;
-  s.spin = 0;
+  s.spin = 0; s.spinV = 0;
   const name = (half ? Math.abs(half)*180 + ' ' : '') + (s.nollie ? 'Nollie ' : '') + (s.done.join(' + ') || (s.nollie ? '' : 'Ollie'));
   if (finalizeAirSegment(half)) say(name);
 }
@@ -1058,7 +1058,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-const PUSH_TIME = .75, MAX_SPEED = 9;
+const PUSH_TIME = .75, MAX_SPEED = 9, AIR_SPIN = 6.2;   // top air spin speed, radians a second
 const lerp = (a,b,t) => a + (b-a)*t;
 const ease = (rate,dt) => 1 - Math.exp(-rate*dt);
 
@@ -1259,7 +1259,13 @@ function update(dt){
     s.vy -= 11*dt; s.y += s.vy*dt;
     if (Math.abs(turn) < .3) s.spinReady = true;
     if (s.spinReady && Math.abs(turn) > .2) s.offRail = false;
-    if (s.spinReady) s.spin += turn * 8 * dt;
+    // spinning in the air builds up and settles instead of starting and stopping instantly, and tops out near one
+    // turn a second: a 180 takes most of a flat-ground ollie, bigger spins need a ramp or a drop
+    if (s.spinReady){
+      const want = turn*AIR_SPIN, v = s.spinV || 0;
+      s.spinV = lerp(v, want, ease(Math.abs(want) > Math.abs(v) ? 7 : 10, dt));
+      s.spin += s.spinV*dt;
+    }
     if (s.offRail) s.spin = lerp(s.spin, 0, ease(9,dt));
     if (s.trick && (s.trick.t += dt) >= FLIP_TIME){ s.done.push(s.trick.name); s.trick = null; }
     if (s.grab && !s.done.includes(s.grab)) s.done.push(s.grab);
