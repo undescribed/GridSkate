@@ -196,6 +196,7 @@ Grabs (ground, air, rails): Z left side, X right side, both = both hands (pad: L
 Plants: hold a grab, press Space (left = fastplant, right or both = bean plant)<br>
 Brake: S (pad B), a foot drags to slow you<br>
 Caveman: jump on foot (Space / pad X), then E / pad Y in the air<br>
+The Dilan: step off in the air (E / pad Y), then E / pad Y again before you land<br>
 R: reset<br>
 Mouse: look around<br>
 Pad: A/X push, B brake, Y on/off, left stick steer<br>
@@ -1148,7 +1149,7 @@ async function loadMapAsync(){
 // ---- Skill / trick chain: every trick is a link; the multiplier is the number of links ----
 const CHAIN_GRACE = 4; // seconds you can roll between tricks before the chain banks
 const TRICK_PTS = {'Kickflip':100, 'Heelflip':100, 'Pop shove-it':100, '360 flip':200, 'Left grab':75, 'Right grab':75,
-  'Double grab':125, 'Bean plant':125, 'Fastplant':125, 'Caveman':100,
+  'Double grab':125, 'Bean plant':125, 'Fastplant':125, 'Caveman':100, 'The Dilan':100,
   'Varial kickflip':150, 'Varial heelflip':150, 'Hardflip':175, 'Laser flip':250, 'Double kickflip':200, '360 shove-it':150};
 let totalScore = 0, bestChain = 0;
 let combo = {tricks:[], points:0, grace:0, grindIdx:-1, lastGrind:''};
@@ -1660,10 +1661,10 @@ function stepOff(){
   load = null;
   bankCombo();
 }
-// holding the board in the air after stepping off: put it back under your feet. Like a caveman, the board comes up
-// from underneath, and landing it scores one.
+// holding the board in the air after stepping off: put it back under your feet. The board comes up from underneath,
+// like a caveman, and landing it scores The Dilan.
 function catchBoard(){
-  Object.assign(s, {on:true, t:0, done:['Caveman'], popped:false, nollie:false, spin:0, spinV:0, spinReady:false,
+  Object.assign(s, {on:true, t:0, done:['The Dilan'], popped:false, nollie:false, spin:0, spinV:0, spinReady:false,
     trick:null, deckOff:null, offRail:false});
   load = null;
   // skip the hand-to-feet swing, which would pass through the legs
@@ -2249,7 +2250,7 @@ function pose(dt){
   board.position.set(s.x, s.y + s.fy*(1-b), s.z);
   board.position.lerp(place, 1-b);
   // caveman: the board comes up from underneath the feet
-  if (s.air && s.done[0] === 'Caveman') board.position.y -= .3*Math.max(0, 1 - s.t/.18);
+  if (s.air && (s.done[0] === 'Caveman' || s.done[0] === 'The Dilan')) board.position.y -= .3*Math.max(0, 1 - s.t/.18);
   const dir = Math.cos(s.stance);
   const pop = s.air && s.popped ? -Math.sin(Math.min(1, s.t/.3)*Math.PI)*.5*dir*(s.nollie ? -1 : 1) : 0;
   ride.copy(frame);
