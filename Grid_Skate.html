@@ -185,7 +185,7 @@ Click to lock the mouse, Esc to free it<br>
 W / ↑: walk, or push on board<br>
 S / ↓: back up, or brake<br>
 A D / ← →: turn<br>
-E: get on / off board<br>
+E: get on / off board (in the air: step off and grab your board)<br>
 Space: ollie<br>
 J kickflip, K heelflip, L shove-it, I 360 flip<br>
 Two flip keys together: J+L varial kickflip, K+L varial heelflip, J+K hardflip, K+I laser flip, J+I double kickflip, L+I 360 shove-it<br>
@@ -1594,6 +1594,12 @@ function recover(instant){
 }
 
 function land(g = ground(s.x, s.z)){
+  if (!s.on){   // stepped off in the air: land on your feet, board in hand, and run out the speed
+    const hard = Math.max(0, -(s.vy || 0));
+    sfx('hit', Math.min(1, hard/14)*.7);
+    Object.assign(s, {air:false, vert:false, y:g.y, fy:0, fvy:0, t:0, spin:0, spinV:0, landKick:Math.min(.9, .25 + hard*.06)});
+    return;
+  }
   sfx('land', Math.min(1, Math.abs(s.vy || 0)/9));
   s.grab = null; s.plant = null;
   const half = Math.round(s.spin / Math.PI);
@@ -1643,7 +1649,18 @@ function caveman(){
   s.blend = 1;
   legL.rotation.x = legR.rotation.x = 0;
 }
-function footJump(){ if (!s.on && !s.rag && !s.getUp && s.fy === 0 && !s.jumpWind) s.jumpWind = .12; } // crouch first
+// stepping off the board in the air: the right hand grabs it, and you fall the rest of the way on foot. You keep
+// flying the way you were going (walls and ledges still stop you) and land running. A trick that hadn't landed
+// doesn't score; a chain you had going banks, the same as stepping off on the ground.
+function stepOff(){
+  body.userData.yaw = (body.userData.yaw || 0) + s.spin;   // keep facing where the spin left you; the body turns forward
+  if (s.trick) s.deckOff = {y:wrapPi(deck.rotation.y), z:wrapPi(deck.rotation.z)};   // a half-done flip settles in the hand
+  Object.assign(s, {on:false, trick:null, grab:null, plant:null, pending:null, spin:0, spinV:0, spinReady:false,
+    offRail:false, push:-1, done:[], nollie:false});
+  load = null;
+  bankCombo();
+}
+function footJump(){ if (!s.on && !s.rag && !s.getUp && !s.air && s.fy === 0 && !s.jumpWind) s.jumpWind = .12; } // crouch first
 // Z / left trigger grabs the left side of the board, X / right trigger the right side, both = both hands
 function grabName(){
   const l = keys.KeyZ || pad.lt, r = keys.KeyX || pad.rt;
@@ -1661,6 +1678,7 @@ function toggle(){
   if (s.rag){ if (s.rag.t > 1) recover(); return; }
   if (s.getUp) return;
   if (!s.on && s.fy > 0) return caveman(); // board down in midair
+  if (s.on && s.air && !s.grind) return stepOff(); // off the board in midair: grab it and drop on foot
   if (!s.air && !s.grind){
     if (s.on) bankCombo();
     s.on = !s.on; s.push = -1; s.pending = null; load = null;
@@ -1864,7 +1882,7 @@ function update(dt){
     if (s.spinReady && Math.abs(turn) > .2) s.offRail = false;
     // spinning in the air builds up and settles instead of starting and stopping instantly, and tops out near one
     // turn a second: a 180 takes most of a flat-ground ollie, bigger spins need a ramp or a drop
-    if (s.spinReady){
+    if (s.on && s.spinReady){
       const want = turn*AIR_SPIN, v = s.spinV || 0;
       s.spinV = lerp(v, want, ease(Math.abs(want) > Math.abs(v) ? 7 : 10, dt));
       s.spin += s.spinV*dt;
@@ -2000,7 +2018,7 @@ function update(dt){
   }
   if (s.air){
     const under = ground(s.x, s.z, Math.max(s.y, airFrom));
-    if (!catchRail() && (s.vy <= 0 || s.t > .1) && s.y <= under.y) land(under);
+    if (!(s.on && catchRail()) && (s.vy <= 0 || s.t > .1) && s.y <= under.y) land(under);
   }
   // rolling backwards: swap the travel direction without moving the skater or camera
   if (s.on && !s.air && s.speed < -.05){
@@ -2091,7 +2109,7 @@ function pose(dt){
   const clock = rider.userData.clock = (rider.userData.clock || 0) + dt;
   const fx = Math.sin(s.h), fz = Math.cos(s.h);
   const rx = -fz, rz = fx; // rider's right-hand side
-  const gait = !s.on && !s.jumpWind && s.fy === 0 && !s.pending && !s.getUp, kg = ease(35, dt);
+  const gait = !s.on && !s.air && !s.jumpWind && s.fy === 0 && !s.pending && !s.getUp, kg = ease(35, dt);
   const gv = Math.abs(s.speed), gw = gait ? Math.min(gv/3.2, 1) : 0, run = gait ? Math.max(0, Math.min(1, (gv - 3.6)/1.6)) : 0;
   // standing still (on foot or on the board) the skater breathes
   const idle = s.on ? (gv < .3 && !s.air && !pushing ? 1 : 0) : gait ? Math.max(0, 1 - gv*4) : 0, breath = Math.sin(clock*1.8)*idle;
@@ -2144,7 +2162,7 @@ function pose(dt){
     rxRot = p < .25 ? lerp(0,-.45,p/.25) : p < .7 ? lerp(-.45,.65,(p-.25)/.45) : lerp(.65,0,(p-.7)/.3);
   } else if (s.on){
     spread = .24;
-  } else {
+  } else if (!s.air){
     lx = Math.sin(s.walk) * Math.min(Math.abs(s.speed)/3, 1) * .6;
     rxRot = -lx;
   }
@@ -2228,7 +2246,11 @@ function pose(dt){
   turnQ(ride, up3, s.stance + s.spin); turnQ(ride, xAxis, pop - .25*s.tilt*dir);
   board.position.y += (s.air ? .55 : .17)*gr*b + .067*Math.abs(s.tilt) + (s.grind ? .06*Math.abs(Math.sin(s.spin)) : 0); // sit on top of the rail
   board.quaternion.setFromEuler(new THREE.Euler(armR.rotation.x, s.h, -Math.PI/2, 'YXZ')).slerp(ride, b);
-  deck.rotation.set(0, s.trick ? s.trick.yaw*Math.PI*flip : 0, s.trick ? s.trick.roll*Math.PI*flip : 0);
+  if (s.deckOff && !s.trick){   // stepped off mid-flip: the deck turns the short way back into the hand
+    const f = 1 - ease(14, dt); s.deckOff.y *= f; s.deckOff.z *= f;
+    deck.rotation.set(0, s.deckOff.y, s.deckOff.z);
+    if (Math.abs(s.deckOff.y) + Math.abs(s.deckOff.z) < .01) s.deckOff = null;
+  } else deck.rotation.set(0, s.trick ? s.trick.yaw*Math.PI*flip : 0, s.trick ? s.trick.roll*Math.PI*flip : 0);
   // spin rate is capped so the stripes don't appear to run backwards
   const spun = s.on ? Math.min(s.speed/.037, 25) * dir * dt : 0;
   for (const w of wheels) w.rotation.x += spun;
