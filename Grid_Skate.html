@@ -185,7 +185,7 @@ Click to lock the mouse, Esc to free it<br>
 W / ↑: walk, or push on board<br>
 S / ↓: back up, or brake<br>
 A D / ← →: turn<br>
-E: get on / off board (in the air: step off and grab your board)<br>
+E: get on / off board (works in the air too: step off holding it, E again to put it back under your feet)<br>
 Space: ollie<br>
 J kickflip, K heelflip, L shove-it, I 360 flip<br>
 Two flip keys together: J+L varial kickflip, K+L varial heelflip, J+K hardflip, K+I laser flip, J+I double kickflip, L+I 360 shove-it<br>
@@ -1660,6 +1660,16 @@ function stepOff(){
   load = null;
   bankCombo();
 }
+// holding the board in the air after stepping off: put it back under your feet. Like a caveman, the board comes up
+// from underneath, and landing it scores one.
+function catchBoard(){
+  Object.assign(s, {on:true, t:0, done:['Caveman'], popped:false, nollie:false, spin:0, spinV:0, spinReady:false,
+    trick:null, deckOff:null, offRail:false});
+  load = null;
+  // skip the hand-to-feet swing, which would pass through the legs
+  s.blend = 1;
+  legL.rotation.x = legR.rotation.x = 0;
+}
 function footJump(){ if (!s.on && !s.rag && !s.getUp && !s.air && s.fy === 0 && !s.jumpWind) s.jumpWind = .12; } // crouch first
 // Z / left trigger grabs the left side of the board, X / right trigger the right side, both = both hands
 function grabName(){
@@ -1679,6 +1689,7 @@ function toggle(){
   if (s.getUp) return;
   if (!s.on && s.fy > 0) return caveman(); // board down in midair
   if (s.on && s.air && !s.grind) return stepOff(); // off the board in midair: grab it and drop on foot
+  if (!s.on && s.air) return catchBoard();          // and back on again before you land
   if (!s.air && !s.grind){
     if (s.on) bankCombo();
     s.on = !s.on; s.push = -1; s.pending = null; load = null;
